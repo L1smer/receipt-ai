@@ -41,7 +41,7 @@ export default function RootLayout() {
       <Stack
         screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.forest } }}
       >
-        <Stack.Screen name="index" />
+        <Stack.Screen name="(tabs)" />
         <Stack.Screen name="scan" options={{ animation: "slide_from_bottom" }} />
         {/* Leaving a receipt asks what to do with it, so a swipe must not skip that. */}
         <Stack.Screen name="receipt/[id]" options={{ gestureEnabled: false }} />

@@ -29,7 +29,7 @@ async function setUp(overrides: { read?: () => Promise<OcrLine[]>; parsed?: Pars
     },
     parser: { modelId: "rules-v1", parse: async () => overrides.parsed ?? parsed },
     receipts,
-    user: { id: GUEST_USER_ID, currencyCode: "PLN" },
+    user: () => ({ id: GUEST_USER_ID, currencyCode: "PLN" }),
     now: () => (clock += 600),
   };
   return { deps, receipts };

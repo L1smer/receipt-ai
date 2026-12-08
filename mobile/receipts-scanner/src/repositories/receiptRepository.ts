@@ -1,4 +1,4 @@
-import { and, count, desc, eq, isNull, like, ne, sql, sum } from "drizzle-orm";
+import { and, count, desc, eq, gte, isNull, like, lt, ne, sql, sum } from "drizzle-orm";
 
 import type { DbContext } from "@/db/context";
 import { lineItems, parseRuns, receiptImages, receipts, stores } from "@/db/schema";
@@ -24,6 +24,9 @@ export type ParseRun = {
   confidence: number;
   durationMs: number;
 };
+
+/** Days are "YYYY-MM-DD", and `to` is the first day that is left out. */
+export type ReceiptFilter = { from?: string; to?: string; categoryId?: string; limit?: number };
 
 export type ReceiptRepository = ReturnType<typeof createReceiptRepository>;
 
@@ -253,20 +256,22 @@ export function createReceiptRepository({ db, newId, now }: DbContext) {
       });
     },
 
-    /** Deletes a receipt the user threw away, with its items and runs. */
+    /** Deletes a receipt for good, with its items and runs. */
     discard(id: string): void {
       db.delete(receipts).where(eq(receipts.id, id)).run();
     },
 
     /** Newest first. */
-    listSaved(userId: string, limit: number): ReceiptSummary[] {
+    listSaved(userId: string, filter: ReceiptFilter = {}): ReceiptSummary[] {
+      const category = sql<string>`coalesce(min(${lineItems.categoryId}), ${categoryId("other")})`;
+      const purchasedAt = sql<string>`coalesce(${receipts.purchasedAt}, ${receipts.createdAt})`;
       return db
         .select({
           id: receipts.id,
           storeName: stores.name,
-          categoryId: sql<string>`coalesce(min(${lineItems.categoryId}), ${categoryId("other")})`,
+          categoryId: category,
           itemCount: count(lineItems.id),
-          purchasedAt: sql<string>`coalesce(${receipts.purchasedAt}, ${receipts.createdAt})`,
+          purchasedAt,
           currencyCode: receipts.currencyCode,
           totalMinor: sql<number>`coalesce(${receipts.totalMinor}, 0)`,
         })
@@ -274,11 +279,19 @@ export function createReceiptRepository({ db, newId, now }: DbContext) {
         .leftJoin(stores, eq(receipts.storeId, stores.id))
         .leftJoin(lineItems, eq(lineItems.receiptId, receipts.id))
         .where(
-          and(eq(receipts.userId, userId), eq(receipts.status, "saved"), isNull(receipts.deletedAt)),
+          and(
+            eq(receipts.userId, userId),
+            eq(receipts.status, "saved"),
+            isNull(receipts.deletedAt),
+            // Dates are text that sorts by time, so days can be compared with them as they are.
+            filter.from ? gte(purchasedAt, filter.from) : undefined,
+            filter.to ? lt(purchasedAt, filter.to) : undefined,
+          ),
         )
         .groupBy(receipts.id)
-        .orderBy(desc(sql`coalesce(${receipts.purchasedAt}, ${receipts.createdAt})`))
-        .limit(limit)
+        .having(filter.categoryId ? eq(category, filter.categoryId) : undefined)
+        .orderBy(desc(purchasedAt))
+        .limit(filter.limit ?? -1)
         .all();
     },
 
