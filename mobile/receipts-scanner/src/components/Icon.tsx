@@ -1,0 +1,48 @@
+import Svg, { Circle, Path, Rect } from "react-native-svg";
+
+/** Stroke icons from the design boards, on a 24 x 24 grid. */
+const shapes = {
+  back: <Path d="m15 6-6 6 6 6" />,
+  close: <Path d="M6 6l12 12M18 6 6 18" />,
+  check: <Path d="m5 12 5 5 9-10" />,
+  flash: <Path d="M13 3 5 14h6l-1 7 8-11h-6z" />,
+  plus: <Path d="M12 5v14M5 12h14" />,
+  edit: <Path d="M4 20h4L19 9l-4-4L4 16zM13 7l4 4" />,
+  scan: (
+    <Path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M8 12h8" />
+  ),
+  lock: (
+    <>
+      <Rect x={5} y={11} width={14} height={9} rx={2} />
+      <Path d="M8 11V8a4 4 0 0 1 8 0v3" />
+    </>
+  ),
+  image: (
+    <>
+      <Rect x={3} y={4} width={18} height={16} rx={3} />
+      <Circle cx={9} cy={10} r={2} />
+      <Path d="m21 16-5-5-9 9" />
+    </>
+  ),
+} as const;
+
+export type IconName = keyof typeof shapes;
+
+type Props = { name: IconName; color: string; size?: number; strokeWidth?: number };
+
+export function Icon({ name, color, size = 20, strokeWidth = 2 }: Props) {
+  return (
+    <Svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke={color}
+      strokeWidth={strokeWidth}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      {shapes[name]}
+    </Svg>
+  );
+}
