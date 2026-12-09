@@ -16,6 +16,10 @@ export function formatMoney(minor: number, currencyCode: string): string {
     : `${amount} ${symbol}`;
 }
 
+/** 24410, "PLN" -> "244 zł", for where space is short. */
+export const formatRounded = (minor: number, currencyCode: string) =>
+  formatMoney(Math.round(minor / 100) * 100, currencyCode).replace(".00", "");
+
 /** What the user typed: "8,9", "8.90" and "1 299" all work. Null when it is not an amount. */
 export function parseMoneyInput(text: string): number | null {
   const clean = text.replace(/\s/g, "").replace(",", ".");

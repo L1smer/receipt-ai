@@ -7,6 +7,7 @@ export const colors = {
   mossLine: "#1F5A3B", // dividers inside cards
   mossOutline: "#2E6A48", // outlines on the ground colour
   cream: "#F2E8D5", // text, light ground
+  creamLine: "#C9BFA8", // outlines on cream
   ink: "#10251A", // text on cream and pineapple
   textSoft: "#C9D8CD",
   textMuted: "#A9C2B0",
@@ -14,6 +15,7 @@ export const colors = {
   placeholder: "#7F9A88",
   pineapple: "#F2B33A", // main action, AI
   leaf: "#5DAE44", // success
+  leafDark: "#2F6B45", // small headings on cream
   mint: "#9BD67F", // success text on the ground colour
   blush: "#F08A5D", // warnings
   blushSoft: "#F7A982", // warning text on the ground colour

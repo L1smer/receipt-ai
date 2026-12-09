@@ -60,6 +60,20 @@ function Review({ id, review }: ReviewProps) {
     ]);
   }
 
+  function confirmDelete() {
+    Alert.alert("Delete this receipt?", "Its photo is deleted too. You can't undo this.", [
+      { text: "Cancel", style: "cancel" },
+      {
+        text: "Delete",
+        style: "destructive",
+        onPress: () => {
+          review.discard();
+          router.back();
+        },
+      },
+    ]);
+  }
+
   useEffect(() => {
     const subscription = BackHandler.addEventListener("hardwareBackPress", () => {
       leave();
@@ -144,7 +158,10 @@ function Review({ id, review }: ReviewProps) {
       </ScrollView>
 
       <View style={[styles.footer, { paddingBottom: insets.bottom + 12 }]}>
-        <Button label="Save" disabled={!review.canSave} onPress={save} />
+        {review.isSaved && (
+          <Button label="Delete" variant="outline" style={styles.delete} onPress={confirmDelete} />
+        )}
+        <Button label="Save" style={styles.save} disabled={!review.canSave} onPress={save} />
       </View>
 
       {sheet === "details" && (
@@ -254,5 +271,7 @@ const styles = StyleSheet.create({
   totalLabel: { fontFamily: fonts.semibold, fontSize: 14, color: colors.textMuted },
   totalText: { fontFamily: fonts.display, fontSize: 24, color: colors.cream },
   totalEdit: { flexDirection: "row", alignItems: "center", gap: 8 },
-  footer: { paddingTop: 12, paddingHorizontal: 16 },
+  footer: { flexDirection: "row", gap: 8, paddingTop: 12, paddingHorizontal: 16 },
+  delete: { flex: 1 },
+  save: { flex: 1.6 },
 });

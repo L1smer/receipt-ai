@@ -15,7 +15,7 @@ export type ScanDeps = {
   ocr: OcrService;
   parser: ReceiptParser;
   receipts: ReceiptRepository;
-  user: { id: string; currencyCode: string };
+  user: () => { id: string; currencyCode: string };
   now: () => number;
 };
 
@@ -23,7 +23,8 @@ export type ScanResult = { receiptId: string; readable: boolean };
 
 /** From a photo to a receipt ready for review: the states of ADR-006. */
 export async function scanReceipt(deps: ScanDeps, photo: Photo): Promise<ScanResult> {
-  const { receipts, user } = deps;
+  const { receipts } = deps;
+  const user = deps.user();
   const image = await deps.storePhoto(photo.uri, photo.framing);
   const receiptId = receipts.createDraft({
     userId: user.id,

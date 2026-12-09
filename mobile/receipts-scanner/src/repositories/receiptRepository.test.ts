@@ -127,11 +127,39 @@ test("the list shows saved receipts, newest first", () => {
   draft();
   const older = saved({ purchasedAt: "2026-12-01T10:00" });
   const newer = saved({ purchasedAt: "2026-12-07T10:00" }, dining);
-  expect(repository.listSaved(GUEST_USER_ID, 10)).toEqual([
+  expect(repository.listSaved(GUEST_USER_ID)).toEqual([
     expect.objectContaining({ id: newer, categoryId: dining, itemCount: 2, totalMinor: 1149 }),
     expect.objectContaining({ id: older, categoryId: groceries, storeName: "ZABKA" }),
   ]);
   expect(repository.countSaved(GUEST_USER_ID)).toBe(2);
+});
+
+describe("filtering the list", () => {
+  const days = (filter: Parameters<ReceiptRepository["listSaved"]>[1]) =>
+    repository.listSaved(GUEST_USER_ID, filter).map((receipt) => receipt.purchasedAt);
+
+  beforeEach(() => {
+    saved({ purchasedAt: "2026-11-30T23:59" });
+    saved({ purchasedAt: "2026-12-01T00:00" }, dining);
+    saved({ purchasedAt: "2026-12-31T23:59" });
+    saved({ purchasedAt: "2027-01-01T00:00" });
+  });
+
+  test("by days, to the minute", () => {
+    expect(days({ from: "2026-12-01", to: "2027-01-01" })).toEqual([
+      "2026-12-31T23:59",
+      "2026-12-01T00:00",
+    ]);
+  });
+
+  test("by category", () => {
+    expect(days({ categoryId: dining })).toEqual(["2026-12-01T00:00"]);
+  });
+
+  test("by number", () => {
+    expect(days({ limit: 2 })).toEqual(["2027-01-01T00:00", "2026-12-31T23:59"]);
+    expect(days({})).toHaveLength(4);
+  });
 });
 
 test("unconfirmed receipts can be found again", () => {

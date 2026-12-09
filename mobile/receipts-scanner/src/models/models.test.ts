@@ -1,5 +1,5 @@
 import { fromLocalIso, toLocalIso } from "./date";
-import { formatMoney, parseMoneyInput } from "./money";
+import { formatMoney, formatRounded, parseMoneyInput } from "./money";
 
 test.each([
   [4620, "PLN", "46.20 zł"],
@@ -22,6 +22,12 @@ test.each([
   ["-5", null],
 ])("typing %j gives %p", (text, minor) => {
   expect(parseMoneyInput(text)).toBe(minor);
+});
+
+test("amounts can be rounded", () => {
+  expect(formatRounded(24450, "PLN")).toBe("245 zł");
+  expect(formatRounded(150000, "USD")).toBe("$1,500");
+  expect(formatRounded(49, "EUR")).toBe("€0");
 });
 
 test("a receipt's time survives a round trip", () => {
