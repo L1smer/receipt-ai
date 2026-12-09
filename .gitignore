@@ -4,6 +4,7 @@ __pycache__/
 data/
 graphify-out/
 models/
+!mobile/receipts-scanner/src/models/
 mlruns/
 *.onnx
 .ipynb_checkpoints/
