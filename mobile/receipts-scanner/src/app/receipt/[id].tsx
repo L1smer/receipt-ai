@@ -23,16 +23,16 @@ import { AskPanel, editableAmount, EditPanel, PriceInput } from "@/components/re
 import { PhotoModal } from "@/components/review/PhotoModal";
 import { formatAmount, parseMoneyInput } from "@/models/money";
 import { colors, fonts } from "@/theme";
-import { useReviewViewModel } from "@/viewmodels/useReviewViewModel";
+import { useReview } from "@/hooks/useReview";
 
 export default function ReceiptScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const review = useReviewViewModel(id);
+  const review = useReview(id);
   // The receipt may be gone, for instance after it was discarded.
   return review ? <Review id={id} review={review} /> : <Redirect href="/" />;
 }
 
-type ReviewProps = { id: string; review: NonNullable<ReturnType<typeof useReviewViewModel>> };
+type ReviewProps = { id: string; review: NonNullable<ReturnType<typeof useReview>> };
 
 function Review({ id, review }: ReviewProps) {
   const insets = useSafeAreaInsets();

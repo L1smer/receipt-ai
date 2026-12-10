@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { prepareDatabase } from "@/repositories";
 
 /** Screens may only be shown once the database is ready. */
-export function useAppStartViewModel() {
+export function useAppStart() {
   const [state, setState] = useState<"starting" | "ready" | "failed">("starting");
 
   useEffect(() => {

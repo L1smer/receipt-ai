@@ -9,7 +9,7 @@ Każdy ADR ma dwie wersje językowe pod tym samym numerem.
 | No. | English | Polski | Status |
 | --- | --- | --- | --- |
 | 001 | [React Native with Expo instead of Kotlin](en/ADR_001.md) | [React Native z Expo zamiast Kotlina](pl/ADR_001.md) | Proposed |
-| 002 | [App architecture: MVVM in React Native](en/ADR_002.md) | [Architektura aplikacji: MVVM w React Native](pl/ADR_002.md) | Proposed |
+| 002 | [App architecture: layered React with screen hooks (MVVM equivalent)](en/ADR_002.md) | [Architektura aplikacji: warstwowy React z hookami ekranów (odpowiednik MVVM)](pl/ADR_002.md) | Proposed |
 | 003 | [SQLite with expo-sqlite and the Drizzle ORM](en/ADR_003.md) | [SQLite z expo-sqlite i ORM-em Drizzle](pl/ADR_003.md) | Proposed |
 | 004 | [On-device OCR engine](en/ADR_004.md) | [Silnik OCR na urządzeniu](pl/ADR_004.md) | Proposed |
 | 005 | [Fine-tuned small model on the phone](en/ADR_005.md) | [Mały dotrenowany model na telefonie](pl/ADR_005.md) | Proposed |
