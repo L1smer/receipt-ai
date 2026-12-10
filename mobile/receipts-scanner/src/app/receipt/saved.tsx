@@ -6,7 +6,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Button } from "@/components/Button";
 import { Pina } from "@/components/pina/Pina";
 import { colors, fonts } from "@/theme";
-import { useSavedViewModel } from "@/viewmodels/useSavedViewModel";
+import { useSaved } from "@/hooks/useSaved";
 
 const goHome = () => router.dismissTo("/");
 
@@ -21,7 +21,7 @@ const confetti = [
 export default function SavedScreen() {
   const insets = useSafeAreaInsets();
   const { id } = useLocalSearchParams<{ id: string }>();
-  const summary = useSavedViewModel(id);
+  const summary = useSaved(id);
 
   // Back would return to a receipt that is already done.
   useEffect(() => {

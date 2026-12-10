@@ -53,7 +53,7 @@ function load(period: Period) {
   };
 }
 
-export function useDashboardViewModel() {
+export function useDashboard() {
   const [data, setData] = useState(() => load({ kind: "month" }));
   const refresh = useCallback(() => setData(({ period }) => load(period)), []);
 

@@ -6,7 +6,7 @@ import { formatMoney } from "@/models/money";
 import { currentUserId, receiptRepository } from "@/repositories";
 
 /** The celebration after a receipt is saved. */
-export function useSavedViewModel(id: string) {
+export function useSaved(id: string) {
   const [summary] = useState(() => {
     const receipt = receiptRepository.get(id);
     if (!receipt?.purchasedAt) return null;

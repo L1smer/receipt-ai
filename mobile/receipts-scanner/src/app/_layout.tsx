@@ -8,13 +8,13 @@ import { StyleSheet, Text, View } from "react-native";
 import { Pina } from "@/components/pina/Pina";
 import { colors, fonts } from "@/theme";
 import { fontAssets } from "@/theme/fontAssets";
-import { useAppStartViewModel } from "@/viewmodels/useAppStartViewModel";
+import { useAppStart } from "@/hooks/useAppStart";
 
 SplashScreen.preventAutoHideAsync();
 
 export default function RootLayout() {
   const [fontsLoaded, fontError] = useFonts(fontAssets);
-  const database = useAppStartViewModel();
+  const database = useAppStart();
   // A missing font falls back to the system one, which beats a stuck splash screen.
   const isReady = (fontsLoaded || fontError !== null) && database !== "starting";
 

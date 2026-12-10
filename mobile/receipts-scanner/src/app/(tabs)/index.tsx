@@ -14,15 +14,15 @@ import { Pina } from "@/components/pina/Pina";
 import { ReceiptRow } from "@/components/ReceiptRow";
 import { addDays } from "@/models/period";
 import { colors, fonts } from "@/theme";
-import { useDashboardViewModel } from "@/viewmodels/useDashboardViewModel";
-import { useDevMenu } from "@/viewmodels/useDevMenu";
+import { useDashboard } from "@/hooks/useDashboard";
+import { useDevMenu } from "@/hooks/useDevMenu";
 
 const openReceipt = (id: string) => router.push({ pathname: "/receipt/[id]", params: { id } });
 
 export default function DashboardScreen() {
   const insets = useSafeAreaInsets();
   const [sheet, setSheet] = useState<"budget" | "range" | null>(null);
-  const dashboard = useDashboardViewModel();
+  const dashboard = useDashboard();
   useFocusEffect(dashboard.refresh);
   useDevMenu(dashboard.refresh);
 

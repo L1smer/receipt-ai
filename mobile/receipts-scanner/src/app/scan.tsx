@@ -12,7 +12,7 @@ import { Pina } from "@/components/pina/Pina";
 import { PinaBubble } from "@/components/pina/PinaBubble";
 import { frameFor, Viewfinder } from "@/components/scan/Viewfinder";
 import { colors, fonts } from "@/theme";
-import { useScanViewModel } from "@/viewmodels/useScanViewModel";
+import { useScan } from "@/hooks/useScan";
 
 const openReview = (id: string) => router.replace({ pathname: "/receipt/[id]", params: { id } });
 
@@ -23,7 +23,7 @@ export default function ScanScreen() {
   const [isCameraReady, setCameraReady] = useState(false);
   const [torch, setTorch] = useState(false);
   const [preview, setPreview] = useState({ width: 0, height: 0 });
-  const scan = useScanViewModel(openReview);
+  const scan = useScan(openReview);
 
   const { state, message } = scan;
   const isIdle = state.phase === "ready";
