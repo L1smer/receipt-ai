@@ -15,6 +15,8 @@ Każdy ADR ma dwie wersje językowe pod tym samym numerem.
 | 005 | [Fine-tuned small model on the phone](en/ADR_005.md) | [Mały dotrenowany model na telefonie](pl/ADR_005.md) | Proposed |
 | 006 | [On-device parsing with a cloud fallback](en/ADR_006.md) | [Analiza na telefonie z trybem awaryjnym w chmurze](pl/ADR_006.md) | Proposed |
 | 007 | [Monorepo and tooling](en/ADR_007.md) | [Monorepo i narzędzia](pl/ADR_007.md) | Proposed |
+| 008 | [Offline first, with sync to our backend](en/ADR_008.md) | [Najpierw offline, z synchronizacją z backendem](pl/ADR_008.md) | Proposed |
+| 009 | [User accounts, although the course does not require them](en/ADR_009.md) | [Konta użytkowników, choć przedmiot ich nie wymaga](pl/ADR_009.md) | Proposed |
 
 ## Rules / Zasady
 

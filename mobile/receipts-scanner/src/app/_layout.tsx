@@ -9,12 +9,14 @@ import { Pina } from "@/components/pina/Pina";
 import { colors, fonts } from "@/theme";
 import { fontAssets } from "@/theme/fontAssets";
 import { useAppStart } from "@/hooks/useAppStart";
+import { useSession } from "@/hooks/useSession";
 
 SplashScreen.preventAutoHideAsync();
 
 export default function RootLayout() {
   const [fontsLoaded, fontError] = useFonts(fontAssets);
   const database = useAppStart();
+  const isSignedIn = useSession() === "signedIn";
   // A missing font falls back to the system one, which beats a stuck splash screen.
   const isReady = (fontsLoaded || fontError !== null) && database !== "starting";
 
@@ -41,11 +43,21 @@ export default function RootLayout() {
       <Stack
         screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.forest } }}
       >
-        <Stack.Screen name="(tabs)" />
-        <Stack.Screen name="scan" options={{ animation: "slide_from_bottom" }} />
-        {/* Leaving a receipt asks what to do with it, so a swipe must not skip that. */}
-        <Stack.Screen name="receipt/[id]" options={{ gestureEnabled: false }} />
-        <Stack.Screen name="receipt/saved" options={{ gestureEnabled: false, animation: "fade" }} />
+        <Stack.Protected guard={isSignedIn}>
+          <Stack.Screen name="(tabs)" />
+          <Stack.Screen name="scan" options={{ animation: "slide_from_bottom" }} />
+          <Stack.Screen name="receipts" />
+          {/* Leaving a receipt asks what to do with it, so a swipe must not skip that. */}
+          <Stack.Screen name="receipt/[id]" options={{ gestureEnabled: false }} />
+          <Stack.Screen
+            name="receipt/saved"
+            options={{ gestureEnabled: false, animation: "fade" }}
+          />
+        </Stack.Protected>
+        {/* Until someone signs in, these are the only screens. */}
+        <Stack.Protected guard={!isSignedIn}>
+          <Stack.Screen name="(auth)" options={{ animation: "fade" }} />
+        </Stack.Protected>
       </Stack>
     </>
   );

@@ -1,21 +1,29 @@
 # Backend
 
-FastAPI service for the receipts scanner: the cloud fallback for parsing (ADR-006) and, later, user
-accounts and sync for the local-first app. Data is stored in PostgreSQL.
+FastAPI service for the receipts scanner: user accounts, and sync for the offline-first app. Later
+also the cloud fallback for parsing (ADR-006). Data is stored in PostgreSQL.
 
 ## Setup
 
-Requirements: Python 3.12, [uv](https://docs.astral.sh/uv/) and Docker.
+Requirements: Python 3.12, [uv](https://docs.astral.sh/uv/) and PostgreSQL 17 or newer, from
+Docker or installed.
 
 ```sh
-# from the repository root: start the local PostgreSQL database
+# With Docker, from the repository root: creates the receipts user and database
 docker compose up -d db
+# Without Docker, once, as the PostgreSQL superuser (from backend/):
+psql -U postgres -h localhost -f scripts/create_local_db.sql
 
 # from backend/
 uv sync
-cp .env.example .env        # optional: the defaults already match docker-compose.yml
+cp .env.example .env        # then set SECRET_KEY
 uv run alembic upgrade head # apply the migrations
+uv run uvicorn backend.main:app --reload --reload-dir src
 ```
+
+The API is on http://localhost:8000, with its docs at `/docs`. The Android emulator reaches it at
+`http://10.0.2.2:8000`, the app's default. With `EMAIL_BACKEND=console` the sign-up code is printed
+in the server log.
 
 ## Database
 
@@ -36,13 +44,43 @@ uv run alembic upgrade head --sql                      # print the SQL without r
 New table models must be imported in `migrations/env.py` (or in a module it imports) before
 `target_metadata`, or autogenerate will not see them.
 
-## Auth libraries
+## Accounts (`src/backend/auth/`)
+
+| Step | Endpoint | Answer |
+| --- | --- | --- |
+| 1. Name and email | `POST /auth/signup` | Emails a 6-digit code; `resend_in` seconds until another can go out. |
+| 2. Code | `POST /auth/signup/verify` | A `signup_token`. A code lasts 10 minutes and allows 5 tries. |
+| 3. Password | `POST /auth/signup/complete` | Creates the account and returns tokens. |
+| Log in | `POST /auth/token` | Tokens. The OAuth2 password form (`username` is the email), so `/docs` can log in. |
+| Refresh | `POST /auth/refresh` | New tokens. Each refresh token works once. |
+| Log out | `POST /auth/logout` | Ends the phone's session. |
+| Who am I | `GET /auth/me` | The account of the `Authorization: Bearer` access token. |
 
 These follow the current FastAPI security tutorial:
 
-- `pyjwt` creates and checks the JWT access tokens.
-- `pwdlib[argon2]` hashes passwords with Argon2 (`PasswordHash.recommended()`).
+- `pyjwt` creates and checks the access tokens (JWT, 15 minutes). Refresh tokens (30 days) are
+  random, stored only as a hash.
+- `pwdlib[argon2]` hashes passwords with Argon2 (`PasswordHash.recommended()`). A password needs 8+
+  characters, an upper and a lower case letter, a digit and a symbol, like the app's checklist.
 - `python-multipart`, which the OAuth2 password form needs, comes with `fastapi[standard]`.
+
+## Sync (`src/backend/sync/`)
+
+The app works offline and keeps everything in SQLite. When it is online it calls `POST /sync` with
+what changed on the phone and the change number of its last sync (`since`). The answer holds what
+changed on the server after that, and the next `since`.
+
+- Saved receipts travel whole, with their items and shop name. Photos stay on the phone.
+- When two phones changed the same receipt or the settings, the newer `updated_at` wins. A delete is
+  kept as a tombstone (`deleted_at`) so the other phones learn about it.
+- The `change_number` sequence numbers every change, so what a phone downloads does not depend on
+  phone clocks. Syncs of one user run one at a time, so no change number is skipped.
+
+## Errors
+
+A refused request answers `{"detail": "<code>"}`. The codes and their HTTP statuses are the
+`ErrorCode` enum in `src/backend/errors.py`; raise `ApiError(ErrorCode.X)`. The app keeps the same
+list in `services/api/client.ts`, and `tests/test_errors.py` fails when the two differ.
 
 ## Checks
 
@@ -52,4 +90,5 @@ The same checks run in CI:
 uv run ruff check .
 uv run ruff format --check .
 uv run mypy src
+uv run pytest   # needs PostgreSQL: the receipts_test database, or TEST_DATABASE_URL
 ```

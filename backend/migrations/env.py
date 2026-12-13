@@ -18,6 +18,8 @@ config.set_main_option(
     get_settings().database_url.encoded_string().replace("%", "%%"),
 )
 
+import backend.models  # noqa: E402,F401  # registers the tables on Base.metadata
+
 # Table models must be imported before this line for autogenerate to see them.
 target_metadata = Base.metadata
 

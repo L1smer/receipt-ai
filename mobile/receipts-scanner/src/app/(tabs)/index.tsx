@@ -12,10 +12,12 @@ import { RangeSheet } from "@/components/dashboard/RangeSheet";
 import { Icon, type IconName } from "@/components/Icon";
 import { Pina } from "@/components/pina/Pina";
 import { ReceiptRow } from "@/components/ReceiptRow";
+import { SyncNotice } from "@/components/SyncNotice";
 import { addDays } from "@/models/period";
 import { colors, fonts } from "@/theme";
 import { useDashboard } from "@/hooks/useDashboard";
 import { useDevMenu } from "@/hooks/useDevMenu";
+import { useSyncStatus } from "@/hooks/useSyncStatus";
 
 const openReceipt = (id: string) => router.push({ pathname: "/receipt/[id]", params: { id } });
 
@@ -23,6 +25,7 @@ export default function DashboardScreen() {
   const insets = useSafeAreaInsets();
   const [sheet, setSheet] = useState<"budget" | "range" | null>(null);
   const dashboard = useDashboard();
+  const syncStatus = useSyncStatus();
   useFocusEffect(dashboard.refresh);
   useDevMenu(dashboard.refresh);
 
@@ -36,6 +39,8 @@ export default function DashboardScreen() {
         contentContainerStyle={styles.content}
         showsVerticalScrollIndicator={false}
       >
+        {syncStatus && <SyncNotice text={syncStatus} />}
+
         <PeriodPicker
           selected={period.kind}
           onSelect={(kind) =>

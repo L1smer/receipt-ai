@@ -1,4 +1,11 @@
-import { integer, real, sqliteTable, text, type AnySQLiteColumn } from "drizzle-orm/sqlite-core";
+import {
+  integer,
+  primaryKey,
+  real,
+  sqliteTable,
+  text,
+  type AnySQLiteColumn,
+} from "drizzle-orm/sqlite-core";
 
 // The core tables of docs/ERDs. Ids are UUIDs, timestamps are ISO 8601 in UTC, and money is in minor
 // units (grosze, kopiyky).
@@ -142,4 +149,29 @@ export const parseRuns = sqliteTable("parse_runs", {
   isAccepted: integer("is_accepted", { mode: "boolean" }).notNull(),
   errorCode: text("error_code"),
   createdAt: text("created_at").notNull(),
+});
+
+// Sync with the backend (offline mode). Triggers in migration 0002 fill the outbox.
+
+/** What changed on this phone and is not on the server yet: one row per receipt or settings. */
+export const syncOutbox = sqliteTable(
+  "sync_outbox",
+  {
+    entity: text("entity", { enum: ["receipt", "settings"] }).notNull(),
+    entityId: text("entity_id").notNull(),
+    /** The owner at the time: once a receipt is deleted, no row is left to ask. */
+    userId: text("user_id").notNull(),
+    /** For a deleted receipt, when it was deleted. */
+    changedAt: text("changed_at").notNull(),
+  },
+  (table) => [primaryKey({ columns: [table.entity, table.entityId] })],
+);
+
+/** Per account: the server's change number at the end of the last sync. */
+export const syncState = sqliteTable("sync_state", {
+  userId: text("user_id")
+    .primaryKey()
+    .references(() => users.id, { onDelete: "cascade" }),
+  serverChange: integer("server_change").notNull(),
+  lastSyncedAt: text("last_synced_at").notNull(),
 });

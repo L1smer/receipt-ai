@@ -3,17 +3,18 @@ import { AppState } from "react-native";
 
 import { formatMoney, formatRounded } from "@/models/money";
 import { describePeriod, monthRange, rangeOf, type Period } from "@/models/period";
-import { currentUserId, insightRepository, receiptRepository, userRepository } from "@/repositories";
+import { insightRepository, receiptRepository, userRepository } from "@/repositories";
 
+import { currentUserId, sync } from "./account";
 import { describeBudget, findInsights, summarize, toRow } from "./dashboard";
 
 const RECENT = 5;
 
 function load(period: Period) {
   const now = new Date();
-  const { currencyCode, monthlyBudgetMinor } = userRepository.get(currentUserId);
+  const { currencyCode, monthlyBudgetMinor } = userRepository.get(currentUserId());
   const list = (filter: Parameters<typeof receiptRepository.listSaved>[1]) =>
-    receiptRepository.listSaved(currentUserId, filter);
+    receiptRepository.listSaved(currentUserId(), filter);
 
   const range = rangeOf(period, now);
   const spending = summarize(list(range), currencyCode);
@@ -48,8 +49,8 @@ function load(period: Period) {
     })),
     insight: insight && { ...insight, range: thisMonth },
     recent: recent.map((receipt) => toRow(receipt, now)),
-    hasMore: receiptRepository.countSaved(currentUserId) > recent.length,
-    unfinished: receiptRepository.listUnfinished(currentUserId),
+    hasMore: receiptRepository.countSaved(currentUserId()) > recent.length,
+    unfinished: receiptRepository.listUnfinished(currentUserId()),
   };
 }
 
@@ -65,13 +66,16 @@ export function useDashboard() {
     return () => subscription.remove();
   }, [refresh]);
 
+  // Receipts from another phone, or its edits, arrive with a sync.
+  useEffect(() => sync.onChange(refresh), [refresh]);
+
   return {
     ...data,
     isEmpty: data.recent.length === 0,
     refresh,
     showPeriod: (period: Period) => setData(load(period)),
     setBudget(minor: number | null) {
-      userRepository.setMonthlyBudget(currentUserId, minor);
+      userRepository.setMonthlyBudget(currentUserId(), minor);
       refresh();
     },
     dismissInsight() {
@@ -81,8 +85,8 @@ export function useDashboard() {
     /** Returns the id of a new, empty receipt to type in. */
     addByHand: () =>
       receiptRepository.createDraft({
-        userId: currentUserId,
-        currencyCode: userRepository.get(currentUserId).currencyCode,
+        userId: currentUserId(),
+        currencyCode: userRepository.get(currentUserId()).currencyCode,
         source: "manual",
       }),
   };
