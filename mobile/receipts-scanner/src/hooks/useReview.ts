@@ -10,7 +10,7 @@ import { deletePhoto, photoUri } from "@/services/images/imageService";
 
 import { finishEdit, newItem, pinaSays, totalOf, uncheckedItems } from "./review";
 
-export function useReviewViewModel(id: string) {
+export function useReview(id: string) {
   // Edits stay here until the user saves.
   const [original] = useState(() => receiptRepository.get(id));
   const [edit, setEdit] = useState<ReceiptEdit | null>(

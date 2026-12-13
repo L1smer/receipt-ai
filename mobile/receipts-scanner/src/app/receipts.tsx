@@ -6,13 +6,13 @@ import { Card } from "@/components/Card";
 import { IconButton } from "@/components/IconButton";
 import { ReceiptRow } from "@/components/ReceiptRow";
 import { colors, fonts } from "@/theme";
-import { useReceiptListViewModel, type ReceiptListFilter } from "@/viewmodels/useReceiptListViewModel";
+import { useReceiptList, type ReceiptListFilter } from "@/hooks/useReceiptList";
 
 /** All receipts, or those of one category or period. */
 export default function ReceiptsScreen() {
   const insets = useSafeAreaInsets();
   const filter = useLocalSearchParams<ReceiptListFilter>();
-  const { title, months, refresh } = useReceiptListViewModel(filter);
+  const { title, months, refresh } = useReceiptList(filter);
   useFocusEffect(refresh);
 
   return (

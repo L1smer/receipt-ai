@@ -28,21 +28,21 @@ module.exports = defineConfig([
   forbid(
     ["app", "components"],
     ["db", "repositories", "services"],
-    "Views only use viewmodels and components (ADR-002).",
+    "Screens only use hooks and components (ADR-002).",
   ),
   forbid(
-    ["viewmodels"],
+    ["hooks"],
     ["app", "components", "db"],
-    "ViewModels only use repositories, services and models (ADR-002).",
+    "Hooks only use repositories, services and models (ADR-002).",
   ),
   forbid(
     ["services"],
-    ["app", "components", "viewmodels", "repositories", "db"],
+    ["app", "components", "hooks", "repositories", "db"],
     "Services only use models (ADR-002).",
   ),
   forbid(
     ["repositories"],
-    ["app", "components", "viewmodels", "services"],
+    ["app", "components", "hooks", "services"],
     "Repositories only use db and models (ADR-002).",
   ),
 ]);

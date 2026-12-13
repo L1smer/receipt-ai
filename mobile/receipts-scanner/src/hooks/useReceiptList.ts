@@ -7,7 +7,7 @@ import { groupByMonth } from "./dashboard";
 
 export type ReceiptListFilter = { categoryId?: string; from?: string; to?: string };
 
-export function useReceiptListViewModel({ categoryId, from, to }: ReceiptListFilter) {
+export function useReceiptList({ categoryId, from, to }: ReceiptListFilter) {
   const load = useCallback(
     () =>
       groupByMonth(

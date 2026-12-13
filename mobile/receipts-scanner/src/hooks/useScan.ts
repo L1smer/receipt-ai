@@ -27,7 +27,7 @@ type State =
 type Model = { state: "ready" } | { state: "loading"; progress: number } | { state: "missing" };
 
 /** `onRead` gets the id of a receipt that is ready for review. */
-export function useScanViewModel(onRead: (receiptId: string) => void) {
+export function useScan(onRead: (receiptId: string) => void) {
   const [state, setState] = useState<State>({ phase: "ready" });
   const [model, setModel] = useState<Model>({ state: "loading", progress: 0 });
 
