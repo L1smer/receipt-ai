@@ -6,7 +6,6 @@ from fastapi.testclient import TestClient
 
 from backend.sync import router as sync_router
 
-from .conftest import Outbox
 from .helpers import Json, bearer, log_in, sign_up
 
 GROCERIES = "c0000000-0000-4000-8000-000000000001"
@@ -71,9 +70,9 @@ class Phone:
 
 
 @pytest.fixture
-def phones(client: TestClient, outbox: Outbox) -> tuple[Phone, Phone]:
+def phones(client: TestClient) -> tuple[Phone, Phone]:
     """Two phones signed in to the same account."""
-    first = Phone(client, sign_up(client, outbox))
+    first = Phone(client, sign_up(client))
     second = Phone(client, log_in(client).json())
     return first, second
 
@@ -165,9 +164,9 @@ def test_settings_follow_the_newer_change(phones: tuple[Phone, Phone]) -> None:
     assert answer["settings"]["monthly_budget_minor"] == 90000
 
 
-def test_accounts_never_see_each_other(client: TestClient, outbox: Outbox) -> None:
-    maksym = Phone(client, sign_up(client, outbox))
-    arsenii = Phone(client, sign_up(client, outbox, email="arsenii@example.com"))
+def test_accounts_never_see_each_other(client: TestClient) -> None:
+    maksym = Phone(client, sign_up(client))
+    arsenii = Phone(client, sign_up(client, email="arsenii@example.com"))
     mine = receipt()
     maksym.sync(receipts=[mine])
 

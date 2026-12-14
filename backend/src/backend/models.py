@@ -9,7 +9,6 @@ from sqlalchemy import (
     Float,
     ForeignKey,
     Index,
-    Integer,
     Sequence,
     String,
     Text,
@@ -40,7 +39,6 @@ class User(Base):
     #: Always lower case, so the unique index ignores case too.
     email: Mapped[str] = mapped_column(String(254), unique=True)
     password_hash: Mapped[str] = mapped_column(String(255))
-    weekly_summary: Mapped[bool]
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
     # The settings the app syncs. `settings_updated_at` is the phone's time of the last change.
@@ -50,24 +48,6 @@ class User(Base):
     monthly_budget_minor: Mapped[int | None] = mapped_column(BigInteger)
     settings_updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     change: Mapped[int] = mapped_column(BigInteger, server_default=change_number.next_value())
-
-
-class PendingSignup(Base):
-    """A sign-up between step 1 (name and email) and step 3 (password). One per email."""
-
-    __tablename__ = "pending_signups"
-
-    email: Mapped[str] = mapped_column(String(254), primary_key=True)
-    display_name: Mapped[str] = mapped_column(String(50))
-    weekly_summary: Mapped[bool]
-    #: Keyed hash of the code. Null once the code has been used.
-    code_hash: Mapped[str | None] = mapped_column(String(64))
-    code_sent_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
-    code_expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
-    wrong_codes: Mapped[int] = mapped_column(Integer, default=0)
-    #: Given for the right code. Step 3 shows it to prove the email.
-    signup_token_hash: Mapped[str | None] = mapped_column(String(64), unique=True)
-    signup_expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
 class RefreshToken(Base):

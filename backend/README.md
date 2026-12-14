@@ -22,8 +22,7 @@ uv run uvicorn backend.main:app --reload --reload-dir src
 ```
 
 The API is on http://localhost:8000, with its docs at `/docs`. The Android emulator reaches it at
-`http://10.0.2.2:8000`, the app's default. With `EMAIL_BACKEND=console` the sign-up code is printed
-in the server log.
+`http://10.0.2.2:8000`, the app's default.
 
 ## Database
 
@@ -48,13 +47,14 @@ New table models must be imported in `migrations/env.py` (or in a module it impo
 
 | Step | Endpoint | Answer |
 | --- | --- | --- |
-| 1. Name and email | `POST /auth/signup` | Emails a 6-digit code; `resend_in` seconds until another can go out. |
-| 2. Code | `POST /auth/signup/verify` | A `signup_token`. A code lasts 10 minutes and allows 5 tries. |
-| 3. Password | `POST /auth/signup/complete` | Creates the account and returns tokens. |
+| Sign up | `POST /auth/signup` | Creates the account from a name, email and password, and returns tokens. |
 | Log in | `POST /auth/token` | Tokens. The OAuth2 password form (`username` is the email), so `/docs` can log in. |
 | Refresh | `POST /auth/refresh` | New tokens. Each refresh token works once. |
 | Log out | `POST /auth/logout` | Ends the phone's session. |
 | Who am I | `GET /auth/me` | The account of the `Authorization: Bearer` access token. |
+
+The backend sends no email, so nothing proves that an address belongs to the person who signs up
+with it (ADR-009).
 
 These follow the current FastAPI security tutorial:
 
@@ -63,6 +63,30 @@ These follow the current FastAPI security tutorial:
 - `pwdlib[argon2]` hashes passwords with Argon2 (`PasswordHash.recommended()`). A password needs 8+
   characters, an upper and a lower case letter, a digit and a symbol, like the app's checklist.
 - `python-multipart`, which the OAuth2 password form needs, comes with `fastapi[standard]`.
+
+## Rate limits (`src/backend/rate_limit.py`)
+
+| Route | Counted per | Limit |
+| --- | --- | --- |
+| `POST /auth/signup` | IP address | 10 per minute, 30 per hour |
+| `POST /auth/token` | IP address | 20 per minute, 200 per hour |
+| | IP address and email | 10 per 15 minutes |
+| | Email, from any address | 100 per day |
+| `POST /auth/refresh`, `POST /auth/logout` | IP address | 60 per minute each |
+| `GET /auth/me` | User | 60 per minute |
+| `POST /sync` | User | 120 per minute |
+
+Over a limit, the answer is `429` with `{"detail": "too_many_requests"}` and a `Retry-After` header in
+seconds. The two limits on an email go back to zero after the right password. `/health` and `/docs`
+have no limit. A new route in the auth or sync router needs one: `tests/test_rate_limit.py` checks.
+
+When hosting the backend:
+
+- Run one process. The counts are in its memory, so several processes would each allow the full
+  limit, and a restart sets them to zero. For more processes, give `limiter` a shared storage (Redis).
+- Behind a proxy, set `FORWARDED_ALLOW_IPS` to the proxy's address. Without it every user seems to
+  have the proxy's address and they share one limit. Use `*` only if the proxy overwrites
+  `X-Forwarded-For`: uvicorn then believes the first address in it, which a client can make up.
 
 ## Sync (`src/backend/sync/`)
 

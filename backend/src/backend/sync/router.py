@@ -11,6 +11,7 @@ from fastapi import APIRouter, Depends
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
+from backend import rate_limit
 from backend.auth.dependencies import CurrentUser
 from backend.db import get_session
 from backend.models import LineItem, Receipt, User, change_number
@@ -54,7 +55,7 @@ def replace_items(db: Session, receipt: Receipt, items: list[SyncItem]) -> None:
     receipt.items.extend(LineItem(**item.model_dump()) for item in items)
 
 
-@router.post("")
+@router.post("", dependencies=[Depends(rate_limit.sync)])
 def sync(body: SyncRequest, user: CurrentUser, db: Db) -> SyncResponse:
     # One sync per user at a time, so change numbers are committed in order and a phone can
     # never jump past a change that another request is still writing.

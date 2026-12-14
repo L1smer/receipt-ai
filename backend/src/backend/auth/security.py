@@ -1,7 +1,6 @@
-"""Passwords, codes and tokens."""
+"""Passwords and tokens."""
 
 import hashlib
-import hmac
 import re
 import secrets
 import uuid
@@ -47,18 +46,8 @@ def check_password(password: str, password_hash: str | None) -> tuple[bool, str 
     return _password_hash.verify_and_update(password, password_hash)
 
 
-def new_code() -> str:
-    """Six digits, leading zeros included."""
-    return f"{secrets.randbelow(10**6):06d}"
-
-
-def hash_code(secret: str, email: str, code: str) -> str:
-    # There are only a million codes, so a plain hash would be easy to reverse: this one is keyed.
-    return hmac.new(secret.encode(), f"{email}\n{code}".encode(), hashlib.sha256).hexdigest()
-
-
 def new_token() -> str:
-    """A random token for refresh and sign-up. Only its hash is stored."""
+    """A random refresh token. Only its hash is stored."""
     return secrets.token_urlsafe(32)
 
 
