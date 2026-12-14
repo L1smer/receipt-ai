@@ -43,6 +43,8 @@ export class ApiError extends Error {
 
 export type ApiRequest = {
   path: string;
+  /** POST unless said otherwise. */
+  method?: "POST" | "DELETE";
   /** JSON, or a form for the OAuth2 log in. */
   body?: object | URLSearchParams;
   accessToken?: string;
@@ -50,9 +52,9 @@ export type ApiRequest = {
 
 export type Api = <T>(request: ApiRequest) => Promise<T>;
 
-/** A POST to the backend. Throws ApiError, so callers handle one kind of failure. */
+/** A request to the backend. Throws ApiError, so callers handle one kind of failure. */
 export function createApi(baseUrl = API_URL, fetchFn: typeof fetch = fetch): Api {
-  return async <T>({ path, body, accessToken }: ApiRequest): Promise<T> => {
+  return async <T>({ path, method = "POST", body, accessToken }: ApiRequest): Promise<T> => {
     const isForm = body instanceof URLSearchParams;
     const headers: Record<string, string> = {
       Accept: "application/json",
@@ -63,9 +65,10 @@ export function createApi(baseUrl = API_URL, fetchFn: typeof fetch = fetch): Api
     let response: Response;
     try {
       response = await fetchFn(`${baseUrl}${path}`, {
-        method: "POST",
+        method,
         headers,
-        body: isForm ? body.toString() : JSON.stringify(body ?? {}),
+        body:
+          method === "DELETE" ? undefined : isForm ? body.toString() : JSON.stringify(body ?? {}),
       });
     } catch {
       throw new ApiError("offline");

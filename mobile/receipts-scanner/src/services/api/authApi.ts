@@ -48,5 +48,9 @@ export function createAuthApi(api: Api, now = Date.now) {
 
     logOut: (refreshToken: string) =>
       api<void>({ path: "/auth/logout", body: { refresh_token: refreshToken } }),
+
+    /** Deletes the account with everything the server has of it. */
+    deleteAccount: (accessToken: string) =>
+      api<void>({ path: "/auth/me", method: "DELETE", accessToken }),
   };
 }

@@ -14,6 +14,7 @@ from sqlalchemy.orm import Session
 from backend import rate_limit
 from backend.auth.dependencies import CurrentUser
 from backend.db import get_session
+from backend.errors import ApiError, ErrorCode
 from backend.models import LineItem, Receipt, User, change_number
 from backend.sync.schemas import (
     DeletedReceipt,
@@ -68,7 +69,8 @@ def has_taken_item_id(db: Session, doc: SyncReceipt) -> bool:
 def sync(body: SyncRequest, user: CurrentUser, db: Db) -> SyncResponse:
     # One sync per user at a time, so change numbers are committed in order and a phone can
     # never jump past a change that another request is still writing.
-    db.refresh(user, with_for_update=True)
+    if db.get(User, user.id, with_for_update=True, populate_existing=True) is None:
+        raise ApiError(ErrorCode.NOT_AUTHENTICATED)  # Deleted while this request waited.
 
     accepted: set[uuid.UUID] = set()
     # Changes the server refused because it has a newer copy: the phone gets that copy back.

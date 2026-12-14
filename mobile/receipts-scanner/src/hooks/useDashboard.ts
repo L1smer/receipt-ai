@@ -19,13 +19,15 @@ function load(period: Period) {
   const range = rangeOf(period, now);
   const spending = summarize(list(range), currencyCode);
   const thisMonth = monthRange(now);
-  const insight = findInsights({
-    now,
-    thisMonth: list(thisMonth),
-    lastMonth: list(monthRange(now, -1)),
-    currencyCode,
-    budgetMinor: monthlyBudgetMinor,
-  }).find(({ id }) => !insightRepository.isDismissed(id));
+  const insight = insightRepository.areTipsOn(currentUserId())
+    ? findInsights({
+        now,
+        thisMonth: list(thisMonth),
+        lastMonth: list(monthRange(now, -1)),
+        currencyCode,
+        budgetMinor: monthlyBudgetMinor,
+      }).find(({ id }) => !insightRepository.isDismissed(id))
+    : undefined;
   const recent = list({ limit: RECENT });
 
   return {

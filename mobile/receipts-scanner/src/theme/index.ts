@@ -19,6 +19,7 @@ export const colors = {
   mint: "#9BD67F", // success text on the ground colour
   blush: "#F08A5D", // warnings
   blushSoft: "#F7A982", // warning text on the ground colour
+  danger: "#E5673A", // deletes for good
   camera: "#3A3530", // behind the camera preview
 } as const;
 

@@ -10,7 +10,7 @@ import { Pina } from "./pina/Pina";
 /** How far Pina's button rises above the bar. */
 const RISE = 28;
 
-/** Home on the left and Pina, who scans, in the middle. Profile joins them in phase 4. */
+/** Home on the left, Pina, who scans, in the middle, and the profile on the right. */
 export function TabBar() {
   const insets = useSafeAreaInsets();
   const pathname = usePathname();
@@ -20,7 +20,12 @@ export function TabBar() {
       <View style={[styles.bar, { paddingBottom: insets.bottom + 6 }]}>
         <Tab icon="home" label="Home" href="/" isActive={pathname === "/"} />
         <View style={styles.tab} />
-        <View style={styles.tab} />
+        <Tab
+          icon="profile"
+          label="Profile"
+          href="/profile"
+          isActive={pathname === "/profile"}
+        />
       </View>
       <Pressable
         accessibilityRole="button"
@@ -34,7 +39,7 @@ export function TabBar() {
   );
 }
 
-type TabProps = { icon: IconName; label: string; href: "/"; isActive: boolean };
+type TabProps = { icon: IconName; label: string; href: "/" | "/profile"; isActive: boolean };
 
 function Tab({ icon, label, href, isActive }: TabProps) {
   const color = isActive ? colors.pineapple : colors.textMuted;

@@ -105,6 +105,28 @@ def test_me_needs_an_access_token(client: TestClient) -> None:
     assert client.get("/auth/me", headers=as_refresh).status_code == 401
 
 
+def test_deleting_the_account_ends_its_sessions_and_frees_the_email(client: TestClient) -> None:
+    tokens = sign_up(client)
+    other_phone = log_in(client).json()
+    assert client.delete("/auth/me", headers=bearer(tokens)).status_code == 204
+
+    assert log_in(client).status_code == 401
+    for phone in (tokens, other_phone):
+        assert client.get("/auth/me", headers=bearer(phone)).status_code == 401
+        refused = refresh(client, phone["refresh_token"])
+        assert refused.status_code == 401
+        assert refused.json() == {"detail": "refresh_invalid"}
+
+    again = sign_up(client)
+    assert again["account"]["id"] != tokens["account"]["id"]
+
+
+def test_deleting_needs_an_access_token(client: TestClient) -> None:
+    sign_up(client)
+    assert client.delete("/auth/me").status_code == 401
+    assert log_in(client).status_code == 200
+
+
 def test_password_rules_match_the_app() -> None:
     # The same cases as the app's models/password.test.ts.
     assert broken_password_rules(PASSWORD) == []

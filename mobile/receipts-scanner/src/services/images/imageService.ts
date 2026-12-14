@@ -48,6 +48,16 @@ export async function storePhoto(uri: string, framing?: Framing): Promise<Receip
 
 export const photoUri = (path: string) => new File(Paths.document, path).uri;
 
+/** Deletes all stored photos except these, also ones left behind by receipts deleted earlier. */
+export function deletePhotosExcept(paths: string[]): void {
+  const folder = new Directory(Paths.document, FOLDER);
+  if (!folder.exists) return;
+  const kept = new Set(paths);
+  for (const file of folder.list()) {
+    if (file instanceof File && !kept.has(`${FOLDER}/${file.name}`)) file.delete();
+  }
+}
+
 export function deletePhoto(path: string): void {
   const file = new File(Paths.document, path);
   if (file.exists) file.delete();

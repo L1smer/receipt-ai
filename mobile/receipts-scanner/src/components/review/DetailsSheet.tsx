@@ -6,6 +6,7 @@ import { Chip } from "@/components/Chip";
 import { Sheet } from "@/components/Sheet";
 import { TextField } from "@/components/TextField";
 import { formatDay, formatTime } from "@/models/date";
+import { currencyCodes } from "@/models/money";
 import { SYNCED_NAME_MAX_LENGTH } from "@/models/sync";
 import { colors, fonts } from "@/theme";
 
@@ -82,7 +83,7 @@ export function DetailsSheet(props: Props) {
       <View style={styles.group}>
         <Text style={styles.label}>Currency</Text>
         <View style={styles.chips} accessibilityRole="radiogroup">
-          {["PLN", "UAH", "EUR", "USD"].map((code) => (
+          {currencyCodes.map((code) => (
             <Chip
               key={code}
               label={code}

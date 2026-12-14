@@ -47,6 +47,7 @@ export default function RootLayout() {
           <Stack.Screen name="(tabs)" />
           <Stack.Screen name="scan" options={{ animation: "slide_from_bottom" }} />
           <Stack.Screen name="receipts" />
+          <Stack.Screen name="delete-account" />
           {/* Leaving a receipt asks what to do with it, so a swipe must not skip that. */}
           <Stack.Screen name="receipt/[id]" options={{ gestureEnabled: false }} />
           <Stack.Screen

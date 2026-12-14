@@ -1,4 +1,4 @@
-"""Sign up, log in, refresh and log out.
+"""Sign up, log in, refresh, log out and delete the account.
 
 A refused request raises ApiError with an ErrorCode: see backend/errors.py.
 """
@@ -170,3 +170,15 @@ def log_out(body: Refresh, db: Db) -> Response:
 @router.get("/me", dependencies=[Depends(rate_limit.me)])
 def me(user: CurrentUser) -> Account:
     return account_of(user)
+
+
+@router.delete(
+    "/me",
+    status_code=status.HTTP_204_NO_CONTENT,
+    dependencies=[Depends(rate_limit.delete_account)],
+)
+def delete_account(user: CurrentUser, db: Db) -> Response:
+    """Deletes the account for good. The database deletes its receipts and sessions with it."""
+    db.delete(user)
+    db.commit()
+    return Response(status_code=status.HTTP_204_NO_CONTENT)

@@ -79,6 +79,14 @@ export type ReceiptSummary = {
   totalMinor: number;
 };
 
+/** A saved receipt with everything the user can see of it, for the export. */
+export type ExportedReceipt = Omit<ReceiptSummary, "itemCount"> & {
+  items: Pick<
+    ParsedItem,
+    "name" | "quantityMilli" | "unit" | "unitPriceMinor" | "discountMinor" | "totalMinor"
+  >[];
+};
+
 export type ReceiptImage = {
   path: string;
   sha256: string;

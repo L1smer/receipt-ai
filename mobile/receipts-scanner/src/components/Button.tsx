@@ -15,8 +15,8 @@ import { Icon, type IconName } from "./Icon";
 type Props = {
   label: string;
   onPress: () => void;
-  /** `primary` is the one main action on a screen. */
-  variant?: "primary" | "outline" | "ghost";
+  /** `primary` is the one main action on a screen, `danger` one that deletes for good. */
+  variant?: "primary" | "danger" | "outline" | "ghost";
   /** `sm` fits inside cards. */
   size?: "lg" | "sm";
   /** Before the label. */
@@ -37,7 +37,8 @@ export function Button({
   busy = false,
   style,
 }: Props) {
-  const color = disabled ? colors.textDisabled : variant === "primary" ? colors.ink : colors.cream;
+  const isFilled = variant === "primary" || variant === "danger";
+  const color = disabled ? colors.textDisabled : isFilled ? colors.ink : colors.cream;
 
   return (
     <Pressable
@@ -73,6 +74,7 @@ const styles = StyleSheet.create({
   lg: { minHeight: 54, borderRadius: 27 },
   sm: { minHeight: 38, borderRadius: 19 },
   primary: { backgroundColor: colors.pineapple },
+  danger: { backgroundColor: colors.danger },
   outline: { borderWidth: 1.5, borderColor: colors.cream },
   outlineSm: { borderWidth: 1, borderColor: colors.mossOutline },
   ghost: {},

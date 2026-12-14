@@ -70,6 +70,7 @@ log_in = PerAddress("log-in", "20/minute; 200/hour")
 refresh = PerAddress("refresh", "60/minute")
 log_out = PerAddress("log-out", "60/minute")
 me = PerUser("me", "60/minute")
+delete_account = PerUser("delete-account", "10/minute")
 # One sync sends up to 50 requests in a row: MAX_ROUNDS in the app's hooks/syncEngine.ts.
 sync = PerUser("sync", "120/minute")
 

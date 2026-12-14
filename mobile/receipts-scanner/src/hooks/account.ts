@@ -1,9 +1,18 @@
 import { AppState } from "react-native";
 
-import { GUEST_USER_ID, onDatabaseChange, syncRepository, userRepository } from "@/repositories";
-import { session, syncApi } from "@/services";
+import {
+  GUEST_USER_ID,
+  insightRepository,
+  onDatabaseChange,
+  receiptRepository,
+  syncRepository,
+  userRepository,
+} from "@/repositories";
+import { authApi, session, syncApi } from "@/services";
 import type { Tokens } from "@/services/api/authApi";
 import { ApiError } from "@/services/api/client";
+import { deleteExport } from "@/services/export/exportService";
+import { deletePhotosExcept } from "@/services/images/imageService";
 import { onReconnect } from "@/services/network";
 
 import { createSyncEngine } from "./syncEngine";
@@ -19,20 +28,22 @@ export function currentUserId(): string {
   return signedInUserId() ?? GUEST_USER_ID;
 }
 
+async function withAccessToken<T>(request: (accessToken: string) => Promise<T>): Promise<T> {
+  try {
+    return await request(await session.accessToken());
+  } catch (error) {
+    // The server no longer takes this access token: one more try with a new one.
+    if (error instanceof ApiError && error.code === "not_authenticated") {
+      return request(await session.renewAccessToken());
+    }
+    throw error;
+  }
+}
+
 export const sync = createSyncEngine({
   userId: signedInUserId,
   repository: syncRepository,
-  async send(request) {
-    try {
-      return await syncApi.sync(await session.accessToken(), request);
-    } catch (error) {
-      // The server no longer takes this access token: one more try with a new one.
-      if (error instanceof ApiError && error.code === "not_authenticated") {
-        return syncApi.sync(await session.renewAccessToken(), request);
-      }
-      throw error;
-    }
-  },
+  send: (request) => withAccessToken((accessToken) => syncApi.sync(accessToken, request)),
 });
 
 /**
@@ -45,6 +56,26 @@ export async function signIn(tokens: Tokens, settingsFrom: "phone" | "server"): 
 }
 
 export const signOut = (): Promise<void> => session.signOut();
+
+/**
+ * Deletes the account on the server, and then all it has on this phone. When the server cannot be
+ * reached or refuses, it throws ApiError and nothing is deleted.
+ */
+export async function deleteAccount(): Promise<void> {
+  const userId = signedInUserId();
+  if (!userId) return;
+  await withAccessToken(authApi.deleteAccount);
+  // Before the data goes: a sync still under way would bring some of it back.
+  await session.signOut();
+  userRepository.erase(userId);
+  insightRepository.setTips(userId, true);
+  try {
+    deletePhotosExcept(receiptRepository.photoPaths());
+    deleteExport();
+  } catch (error) {
+    console.warn("Some files of the deleted account are still on the phone.", error);
+  }
+}
 
 /** At app start, once the database is ready. Needs no connection. */
 export async function restoreSession(): Promise<void> {
