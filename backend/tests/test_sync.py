@@ -3,8 +3,10 @@ from typing import Any
 
 import pytest
 from fastapi.testclient import TestClient
+from pydantic import ValidationError
 
 from backend.sync import router as sync_router
+from backend.sync.schemas import SyncRequest
 
 from .helpers import Json, bearer, log_in, sign_up
 
@@ -51,6 +53,13 @@ def settings(updated_at: str, **changes: Any) -> Json:
         "updated_at": updated_at,
         **changes,
     }
+
+
+def with_item(**changes: Any) -> Json:
+    """A receipt whose only item has these values."""
+    sent = receipt()
+    sent["items"][0].update(changes)
+    return sent
 
 
 class Phone:
@@ -174,6 +183,66 @@ def test_accounts_never_see_each_other(client: TestClient) -> None:
     # A receipt id that belongs to someone else is ignored.
     arsenii.sync(receipts=[{**mine, "total_minor": 1, "updated_at": "2099-01-01T00:00:00Z"}])
     assert Phone(client, log_in(client).json()).sync()["receipts"][0]["total_minor"] == 1649
+
+
+def test_an_item_id_of_another_account_does_not_break_the_sync(client: TestClient) -> None:
+    maksym = Phone(client, sign_up(client))
+    arsenii = Phone(client, sign_up(client, email="arsenii@example.com"))
+    mine, his = receipt(), receipt()
+    maksym.sync(receipts=[mine])
+
+    copied = with_item(id=mine["items"][0]["id"], name="Copied")
+    answer = arsenii.sync(receipts=[copied, his])
+    # Nothing in the answer tells that the id exists, and the rest of the batch is saved.
+    assert answer["receipts"] == answer["deleted_receipts"] == []
+    arsenii_again = Phone(client, log_in(client, "arsenii@example.com").json())
+    assert ids(arsenii_again.sync()["receipts"]) == [his["id"]]
+    maksym_again = Phone(client, log_in(client).json())
+    assert maksym_again.sync()["receipts"][0]["items"][0]["name"] == "Mleko 2%"
+
+
+def test_two_receipts_cannot_share_an_item_id(phones: tuple[Phone, Phone]) -> None:
+    first, second = phones
+    one = receipt()
+    same = with_item(id=one["items"][0]["id"])
+    first.sync(receipts=[one, same])
+    first.sync(receipts=[same])
+    assert ids(second.sync()["receipts"]) == [one["id"]]
+
+
+@pytest.mark.parametrize(
+    "sent",
+    [
+        pytest.param(with_item(quantity_milli=2**31), id="quantity"),
+        pytest.param(with_item(position=2**31), id="position"),
+        pytest.param(with_item(total_minor=2**63), id="item total"),
+        pytest.param(with_item(unit_price_minor=2**63), id="unit price"),
+        pytest.param(with_item(discount_minor=2**63), id="discount"),
+        pytest.param(receipt(total_minor=2**63), id="total"),
+        pytest.param(receipt(tax_minor=-(2**63) - 1), id="tax"),
+        pytest.param(receipt(items=receipt()["items"] * 2), id="the same item twice"),
+    ],
+)
+def test_values_the_database_cannot_hold_are_refused(client: TestClient, sent: Json) -> None:
+    response = client.post("/sync", json={"receipts": [sent]}, headers=bearer(sign_up(client)))
+    assert response.status_code == 422
+
+
+def test_a_confidence_that_json_cannot_carry_is_refused() -> None:
+    with pytest.raises(ValidationError, match="finite number"):
+        SyncRequest.model_validate({"receipts": [with_item(confidence=float("nan"))]})
+
+
+@pytest.mark.parametrize(
+    "body",
+    [
+        {"since": 2**63},
+        {"settings": settings("2099-01-01T00:00:00Z", monthly_budget_minor=2**63)},
+    ],
+    ids=["since", "budget"],
+)
+def test_numbers_outside_the_receipts_are_checked_too(client: TestClient, body: Json) -> None:
+    assert client.post("/sync", json=body, headers=bearer(sign_up(client))).status_code == 422
 
 
 def test_many_changes_come_in_pages(

@@ -53,6 +53,15 @@ def replace_items(db: Session, receipt: Receipt, items: list[SyncItem]) -> None:
     # The app keeps item ids across edits: the old rows must be gone before the new ones go in.
     db.flush()
     receipt.items.extend(LineItem(**item.model_dump()) for item in items)
+    # Now rather than later, so `has_taken_item_id` sees them for the next receipt.
+    db.flush()
+
+
+def has_taken_item_id(db: Session, doc: SyncReceipt) -> bool:
+    """Whether another receipt, of any user, has an item with one of these ids."""
+    ids = [item.id for item in doc.items]
+    taken = select(LineItem.id).where(LineItem.id.in_(ids), LineItem.receipt_id != doc.id).limit(1)
+    return db.scalar(taken) is not None
 
 
 @router.post("", dependencies=[Depends(rate_limit.sync)])
@@ -81,6 +90,11 @@ def sync(body: SyncRequest, user: CurrentUser, db: Db) -> SyncResponse:
             continue  # Another user's id: never touch it.
         if receipt is not None and receipt.updated_at >= doc.updated_at:
             refused.add(doc.id)
+            continue
+        if has_taken_item_id(db, doc):
+            # Item ids are unique here as they are on the phones, and the app makes a random one for
+            # each item, so this is a faulty client. No error: it would stop the rest of the sync,
+            # and tell which ids exist.
             continue
         if receipt is None:
             receipt = Receipt(id=doc.id, user_id=user.id)

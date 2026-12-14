@@ -6,6 +6,7 @@ import { Chip } from "@/components/Chip";
 import { Sheet } from "@/components/Sheet";
 import { TextField } from "@/components/TextField";
 import { formatDay, formatTime } from "@/models/date";
+import { SYNCED_NAME_MAX_LENGTH } from "@/models/sync";
 import { colors, fonts } from "@/theme";
 
 type Props = {
@@ -39,6 +40,7 @@ export function DetailsSheet(props: Props) {
       <TextField
         label="Shop"
         placeholder="Where was it?"
+        maxLength={SYNCED_NAME_MAX_LENGTH}
         value={props.storeName}
         onChangeText={props.onStoreName}
       />

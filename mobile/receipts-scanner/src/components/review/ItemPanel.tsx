@@ -3,6 +3,7 @@ import { StyleSheet, Text, TextInput, View } from "react-native";
 
 import { Button } from "@/components/Button";
 import { formatAmount, parseMoneyInput } from "@/models/money";
+import { SYNCED_NAME_MAX_LENGTH } from "@/models/sync";
 import { colors, fonts } from "@/theme";
 
 /** An amount as the user would type it, without thousands separators. */
@@ -71,6 +72,7 @@ export function EditPanel({ name, totalMinor, onChange, onRemove }: EditProps) {
           accessibilityLabel="Item name"
           autoFocus={name === ""}
           placeholder="What was it?"
+          maxLength={SYNCED_NAME_MAX_LENGTH}
           placeholderTextColor={colors.placeholder}
           selectionColor={colors.pineapple}
           style={styles.nameInput}

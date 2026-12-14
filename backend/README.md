@@ -103,6 +103,9 @@ changed on the server after that, and the next `since`.
   kept as a tombstone (`deleted_at`) so the other phones learn about it.
 - The `change_number` sequence numbers every change, so what a phone downloads does not depend on
   phone clocks. Syncs of one user run one at a time, so no change number is skipped.
+- A phone sends a refused request again, so one value the server refuses (`422`) stops all its syncs.
+  When a limit in `sync/schemas.py` changes, change it in the app's `models/sync.ts` too.
+- A receipt with an item id that another receipt has is skipped without an error.
 
 ## Errors
 

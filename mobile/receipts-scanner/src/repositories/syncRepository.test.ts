@@ -1,5 +1,5 @@
 import type { DbContext } from "@/db/context";
-import { syncOutbox } from "@/db/schema";
+import { lineItems, stores, syncOutbox } from "@/db/schema";
 import { categoryId } from "@/models/category";
 import type { SyncReceipt, SyncResponse } from "@/models/sync";
 
@@ -108,6 +108,21 @@ describe("sending", () => {
       items: [{ id: `${id}-item`, name: "Ser", category_id: groceries, source: "user" }],
     });
     expect(sent).toEqual([{ entity: "receipt", entityId: id, changedAt: expect.any(String) }]);
+  });
+
+  test("values the server would refuse are cut to fit, or they would stop every later sync", () => {
+    const id = saveReceipt();
+    context.db
+      .update(lineItems)
+      .set({ rawName: "R".repeat(223), name: "N".repeat(223), quantityMilli: 5_901_234_567_890_000 })
+      .run();
+    context.db.update(stores).set({ name: "S".repeat(223) }).run();
+
+    const [receipt] = repos().sync.changes(maksym.id).changes.receipts;
+    expect(receipt).toMatchObject({ id, store_name: "S".repeat(200) });
+    expect(receipt.items).toMatchObject([
+      { raw_name: "R".repeat(200), name: "N".repeat(200), quantity_milli: 1000 },
+    ]);
   });
 
   test("drafts stay on the phone", () => {

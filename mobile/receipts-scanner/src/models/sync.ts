@@ -3,6 +3,13 @@
  * items and its shop's name; photos stay on the phone.
  */
 
+/**
+ * The backend refuses longer names and larger quantities (backend/src/backend/sync/schemas.py). The
+ * phone would send a refused receipt again and again, and nothing after it would sync.
+ */
+export const SYNCED_NAME_MAX_LENGTH = 200;
+export const QUANTITY_MILLI_MAX = 2 ** 31 - 1;
+
 export type SyncItem = {
   id: string;
   position: number;

@@ -97,6 +97,22 @@ test("offline, the session stays", async () => {
   expect(session.get()).toEqual({ status: "signedIn", account: maksym });
 });
 
+test("new tokens that cannot be saved are asked for again with the old one", async () => {
+  // The server takes a token again until its replacement is used, so the session goes on.
+  const auth = fakeAuth(async () => tokens("r2"));
+  const { items, storage } = memory({ session: saved("r1") });
+  const session = make(auth, storage);
+  await session.restore();
+  jest.spyOn(storage, "set").mockRejectedValueOnce(new Error("The key store is busy."));
+
+  await expect(session.accessToken()).rejects.toThrow("busy");
+  expect(session.get()).toEqual({ status: "signedIn", account: maksym });
+  await expect(session.accessToken()).resolves.toBe("access-r2");
+
+  expect(auth.refresh.mock.calls).toEqual([["r1"], ["r1"]]);
+  expect(JSON.parse(items.get("session")!).refreshToken).toBe("r2");
+});
+
 test("signing out forgets the session here and ends it on the server", async () => {
   const auth = fakeAuth(async () => tokens("x"));
   const { items, storage } = memory({ session: saved("r1") });

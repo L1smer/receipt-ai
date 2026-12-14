@@ -4,6 +4,8 @@ import type { DbContext } from "@/db/context";
 import { lineItems, receipts, stores, syncOutbox, syncState, users } from "@/db/schema";
 import {
   isLater,
+  QUANTITY_MILLI_MAX,
+  SYNCED_NAME_MAX_LENGTH,
   type DeletedReceipt,
   type SyncChanges,
   type SyncReceipt,
@@ -25,6 +27,8 @@ export function createSyncRepository({ db, newId, now }: DbContext) {
   // The server may write times differently (microseconds, an offset): store them as the app does.
   const iso = (time: string) => new Date(time).toISOString();
 
+  const fitName = (name: string) => name.slice(0, SYNCED_NAME_MAX_LENGTH);
+
   function receiptToSync(tx: Tx, id: string): SyncReceipt | null {
     const row = tx
       .select({ receipt: receipts, storeName: stores.name })
@@ -42,7 +46,7 @@ export function createSyncRepository({ db, newId, now }: DbContext) {
       .all();
     return {
       id,
-      store_name: row.storeName,
+      store_name: row.storeName && fitName(row.storeName),
       purchased_at: receipt.purchasedAt,
       currency_code: receipt.currencyCode,
       total_minor: receipt.totalMinor,
@@ -57,9 +61,10 @@ export function createSyncRepository({ db, newId, now }: DbContext) {
       items: items.map((item) => ({
         id: item.id,
         position: item.position,
-        raw_name: item.rawName,
-        name: item.name,
-        quantity_milli: item.quantityMilli,
+        raw_name: fitName(item.rawName),
+        name: fitName(item.name),
+        // More than that is a misreading, saved before the parser knew better.
+        quantity_milli: item.quantityMilli > QUANTITY_MILLI_MAX ? 1000 : item.quantityMilli,
         unit: item.unit,
         unit_price_minor: item.unitPriceMinor,
         discount_minor: item.discountMinor,

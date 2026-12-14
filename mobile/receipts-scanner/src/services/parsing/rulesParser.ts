@@ -1,4 +1,5 @@
 import type { ParsedItem, ParsedReceipt, Script } from "@/models/receipt";
+import { QUANTITY_MILLI_MAX } from "@/models/sync";
 
 import { parseAmount, trailingAmount } from "./money";
 import type { ReceiptParser } from "./ReceiptParser";
@@ -185,8 +186,10 @@ function readQuantity(text: string): Quantity | null {
   const count = priceFirst ? match[2] : match[1];
   const price = priceFirst ? match[1] : match[3];
   const rest = text.slice(match.index + match[0].length);
+  const milli = Math.round(Number(count.replace(",", ".")) * 1000);
   return {
-    milli: Math.round(Number(count.replace(",", ".")) * 1000),
+    // A barcode in front of "x 3,49" is not how many were bought.
+    milli: milli > QUANTITY_MILLI_MAX ? 1000 : milli,
     unit: priceFirst ? null : readUnit(match[2]),
     unitPriceMinor: parseAmount(price),
     index: match.index,
