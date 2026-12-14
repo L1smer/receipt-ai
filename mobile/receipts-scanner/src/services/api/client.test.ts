@@ -61,6 +61,17 @@ test("an access token goes in the Authorization header", async () => {
   expect(calls[0].init.headers).toMatchObject({ Authorization: "Bearer abc" });
 });
 
+test("deleting the account sends a DELETE without a body", async () => {
+  const { calls, api } = server(204);
+  await expect(createAuthApi(api).deleteAccount("abc")).resolves.toBeUndefined();
+  expect(calls[0].url).toBe("http://api/auth/me");
+  expect(calls[0].init).toMatchObject({
+    method: "DELETE",
+    body: undefined,
+    headers: { Authorization: "Bearer abc" },
+  });
+});
+
 test("the server's reasons become ApiErrors", async () => {
   const { api } = server(409, { detail: "email_taken" });
   await expect(api({ path: "/auth/signup" })).rejects.toEqual(new ApiError("email_taken", 409));

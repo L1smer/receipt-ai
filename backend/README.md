@@ -52,6 +52,7 @@ New table models must be imported in `migrations/env.py` (or in a module it impo
 | Refresh | `POST /auth/refresh` | New tokens. The old refresh token stops working once the new one is used. |
 | Log out | `POST /auth/logout` | Ends the phone's session. |
 | Who am I | `GET /auth/me` | The account of the `Authorization: Bearer` access token. |
+| Delete account | `DELETE /auth/me` | Deletes the account, its receipts and all its sessions for good. |
 
 The backend sends no email, so nothing proves that an address belongs to the person who signs up
 with it (ADR-009).
@@ -77,6 +78,7 @@ These follow the current FastAPI security tutorial:
 | | Email, from any address | 300 per hour |
 | `POST /auth/refresh`, `POST /auth/logout` | IP address | 60 per minute each |
 | `GET /auth/me` | User | 60 per minute |
+| `DELETE /auth/me` | User | 10 per minute |
 | `POST /sync` | User | 120 per minute |
 
 Over a limit, the answer is `429` with `{"detail": "too_many_requests"}` and a `Retry-After` header in

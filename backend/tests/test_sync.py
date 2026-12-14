@@ -1,10 +1,15 @@
+import time
 import uuid
+from concurrent.futures import ThreadPoolExecutor
 from typing import Any
 
 import pytest
 from fastapi.testclient import TestClient
 from pydantic import ValidationError
+from sqlalchemy import delete, func, select, text
 
+from backend.db import SessionLocal, engine
+from backend.models import LineItem, Receipt, User
 from backend.sync import router as sync_router
 from backend.sync.schemas import SyncRequest
 
@@ -183,6 +188,35 @@ def test_accounts_never_see_each_other(client: TestClient) -> None:
     # A receipt id that belongs to someone else is ignored.
     arsenii.sync(receipts=[{**mine, "total_minor": 1, "updated_at": "2099-01-01T00:00:00Z"}])
     assert Phone(client, log_in(client).json()).sync()["receipts"][0]["total_minor"] == 1649
+
+
+def test_deleting_an_account_deletes_only_its_own_receipts(client: TestClient) -> None:
+    maksym = Phone(client, sign_up(client))
+    arsenii = Phone(client, sign_up(client, "arsenii@example.com"))
+    maksym.sync(receipts=[receipt(), receipt()])
+    kept = receipt()
+    arsenii.sync(receipts=[kept])
+
+    assert client.delete("/auth/me", headers=bearer(maksym.tokens)).status_code == 204
+
+    with SessionLocal() as db:
+        assert [str(id) for id in db.scalars(select(Receipt.id))] == [kept["id"]]
+        assert db.scalar(select(func.count()).select_from(LineItem)) == 1
+    assert client.post("/sync", json={}, headers=bearer(maksym.tokens)).status_code == 401
+
+
+def test_a_sync_that_waited_while_the_account_was_deleted_is_refused(client: TestClient) -> None:
+    tokens = sign_up(client)
+    waiting = text("SELECT count(*) FROM pg_stat_activity WHERE wait_event_type = 'Lock'")
+    with ThreadPoolExecutor() as threads, engine.connect() as deleting:
+        deleting.execute(delete(User))
+        answer = threads.submit(client.post, "/sync", json={}, headers=bearer(tokens))
+        with engine.connect().execution_options(isolation_level="AUTOCOMMIT") as watching:
+            deadline = time.monotonic() + 5
+            while not watching.scalar(waiting) and time.monotonic() < deadline:
+                time.sleep(0.02)
+        deleting.commit()
+        assert answer.result().status_code == 401
 
 
 def test_an_item_id_of_another_account_does_not_break_the_sync(client: TestClient) -> None:

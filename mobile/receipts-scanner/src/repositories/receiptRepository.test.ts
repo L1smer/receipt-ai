@@ -187,3 +187,26 @@ test("a receipt cannot belong to a user who does not exist", () => {
     repository.createDraft({ userId: "nobody", currencyCode: "PLN", source: "manual" }),
   ).toThrow();
 });
+
+test("the export has every saved receipt with its items in order", () => {
+  saved();
+  saved({ storeName: "Lidl", purchasedAt: "2026-12-09T10:00", items: [] });
+  draft();
+
+  expect(
+    repository
+      .listForExport(GUEST_USER_ID)
+      .map(({ storeName, items }) => [storeName, items.map(({ name }) => name)]),
+  ).toEqual([
+    ["Lidl", []],
+    ["ZABKA", ["SER TOP", "KONCENTRAT"]],
+  ]);
+  expect(repository.listForExport("someone-else")).toEqual([]);
+});
+
+test("the first receipt's time counts saved receipts only", () => {
+  draft();
+  expect(repository.firstAddedAt(GUEST_USER_ID)).toBeNull();
+  saved();
+  expect(repository.firstAddedAt(GUEST_USER_ID)).toBe("2026-12-08T18:00:00.000Z");
+});

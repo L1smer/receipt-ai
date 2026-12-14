@@ -203,7 +203,7 @@ describe("signing in", () => {
         updated_at: "2026-12-01T00:00:00Z",
       },
     }));
-    expect(users.get(maksym.id)).toEqual({
+    expect(users.get(maksym.id)).toMatchObject({
       id: maksym.id,
       currencyCode: "EUR",
       monthlyBudgetMinor: null,

@@ -1,3 +1,6 @@
+/** The currencies the app knows; db/seed.ts stores them. */
+export const currencyCodes = ["PLN", "UAH", "EUR", "USD"] as const;
+
 const symbols: Record<string, string> = { PLN: "zł", UAH: "₴", EUR: "€", USD: "$" };
 
 /** 4620 -> "46.20" */

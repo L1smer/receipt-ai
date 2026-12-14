@@ -1,9 +1,10 @@
-import { and, count, desc, eq, gte, isNull, like, lt, ne, sql, sum } from "drizzle-orm";
+import { and, count, desc, eq, gte, isNull, like, lt, min, ne, sql, sum } from "drizzle-orm";
 
 import type { DbContext } from "@/db/context";
 import { lineItems, parseRuns, receiptImages, receipts, stores } from "@/db/schema";
 import { categoryId } from "@/models/category";
 import type {
+  ExportedReceipt,
   ParsedReceipt,
   ReceiptDetails,
   ReceiptEdit,
@@ -295,6 +296,33 @@ export function createReceiptRepository({ db, newId, now }: DbContext) {
         .all();
     },
 
+    /** Every saved receipt with its items, newest first. */
+    listForExport(userId: string): ExportedReceipt[] {
+      const items = new Map<string, ExportedReceipt["items"]>();
+      const rows = db
+        .select({
+          receiptId: lineItems.receiptId,
+          name: lineItems.name,
+          quantityMilli: lineItems.quantityMilli,
+          unit: lineItems.unit,
+          unitPriceMinor: lineItems.unitPriceMinor,
+          discountMinor: lineItems.discountMinor,
+          totalMinor: lineItems.totalMinor,
+        })
+        .from(lineItems)
+        .innerJoin(receipts, eq(lineItems.receiptId, receipts.id))
+        .where(eq(receipts.userId, userId))
+        .orderBy(lineItems.position)
+        .all();
+      for (const { receiptId, ...item } of rows) {
+        items.set(receiptId, [...(items.get(receiptId) ?? []), item]);
+      }
+      return this.listSaved(userId).map(({ itemCount: _, ...receipt }) => ({
+        ...receipt,
+        items: items.get(receipt.id) ?? [],
+      }));
+    },
+
     /** Receipts the user has not confirmed yet, for instance because the app was closed. */
     listUnfinished(userId: string): string[] {
       return db
@@ -312,6 +340,24 @@ export function createReceiptRepository({ db, newId, now }: DbContext) {
         .from(receipts)
         .where(and(eq(receipts.userId, userId), eq(receipts.status, "saved")))
         .get()!.value;
+    },
+
+    /** When the oldest saved receipt was added to the app, or null without receipts. */
+    firstAddedAt(userId: string): string | null {
+      return db
+        .select({ value: min(receipts.createdAt) })
+        .from(receipts)
+        .where(and(eq(receipts.userId, userId), eq(receipts.status, "saved")))
+        .get()!.value;
+    },
+
+    /** The photos of all receipts on this phone, whoever they belong to. */
+    photoPaths(): string[] {
+      return db
+        .select({ path: receiptImages.localUri })
+        .from(receiptImages)
+        .all()
+        .flatMap(({ path }) => path ?? []);
     },
 
     /** Spent on a category in a month ("2026-12"), in one currency. */

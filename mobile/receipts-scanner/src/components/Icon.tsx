@@ -3,6 +3,7 @@ import Svg, { Circle, Path, Rect } from "react-native-svg";
 /** Stroke icons from the design boards, on a 24 x 24 grid. */
 const shapes = {
   back: <Path d="m15 6-6 6 6 6" />,
+  forward: <Path d="m9 6 6 6-6 6" />,
   close: <Path d="M6 6l12 12M18 6 6 18" />,
   check: <Path d="m5 12 5 5 9-10" />,
   flash: <Path d="M13 3 5 14h6l-1 7 8-11h-6z" />,
@@ -12,6 +13,14 @@ const shapes = {
     <Path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M8 12h8" />
   ),
   home: <Path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z" />,
+  profile: (
+    <>
+      <Circle cx={12} cy={8} r={4} />
+      <Path d="M4 21a8 8 0 0 1 16 0" />
+    </>
+  ),
+  download: <Path d="M12 4v11M7 10l5 5 5-5M5 20h14" />,
+  logOut: <Path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 16l-4-4 4-4M6 12h10" />,
   lock: (
     <>
       <Rect x={5} y={11} width={14} height={9} rx={2} />

@@ -12,7 +12,7 @@ type Props = {
   footer: ReactNode;
 };
 
-/** The frame of the sign-in screens. */
+/** The frame of the sign-in screens, and of deleting the account. */
 export function AuthScreen({ header, children, footer }: Props) {
   const insets = useSafeAreaInsets();
 
