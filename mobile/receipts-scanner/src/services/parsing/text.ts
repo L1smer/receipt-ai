@@ -25,7 +25,7 @@ export function fold(text: string): string {
  */
 export function wordMatcher(words: string[]): (text: string) => boolean {
   const alternatives = words.map((word) => {
-    const spellings = withOneMisreading(fold(word.replace("*", ""))).join("|");
+    const spellings = withOneMisreading(fold(word.replace(/\*/g, ""))).join("|");
     return word.endsWith("*") ? `(?:${spellings})` : String.raw`(?:${spellings})(?!\p{L})`;
   });
   // \b does not work for Cyrillic, so a word boundary is "no letter next to it".
