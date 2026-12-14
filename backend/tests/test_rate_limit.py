@@ -90,13 +90,24 @@ def test_the_right_password_sets_the_count_back_to_zero(client: TestClient) -> N
         assert log_in(client).status_code == 200
 
 
-def test_an_email_is_also_limited_across_addresses(client: TestClient) -> None:
+def test_a_few_addresses_cannot_lock_the_owner_out(client: TestClient) -> None:
     sign_up(client)
-    for network in range(10):
-        phone = at(f"203.0.113.{network}")
+    for number in range(10):
+        attacker = at(f"203.0.113.{number}")
         for _ in range(10):
-            assert log_in(phone, password=WRONG).status_code == 401
-    assert_refused(log_in(at("203.0.113.99")), longest_wait=24 * 60 * 60)
+            assert log_in(attacker, password=WRONG).status_code == 401
+    assert log_in(at("198.51.100.1")).status_code == 200
+
+
+def test_an_email_is_also_limited_across_addresses(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # Fewer tries than the real limit, because checking each password is slow.
+    monkeypatch.setattr(rate_limit.PasswordTries, "from_anywhere", parse_many("12/hour"))
+    sign_up(client)
+    for number in range(12):
+        assert log_in(at(f"203.0.113.{number}"), password=WRONG).status_code == 401
+    assert_refused(log_in(at("203.0.113.99")), longest_wait=60 * 60)
 
 
 def test_log_in_is_limited_per_address_whatever_the_email() -> None:

@@ -27,3 +27,11 @@ def log_in(client: TestClient, email: str = EMAIL, password: str = PASSWORD) -> 
 
 def bearer(tokens: Json) -> dict[str, str]:
     return {"Authorization": f"Bearer {tokens['access_token']}"}
+
+
+def refresh(client: TestClient, refresh_token: str) -> Any:
+    return client.post("/auth/refresh", json={"refresh_token": refresh_token})
+
+
+def log_out(client: TestClient, refresh_token: str) -> Any:
+    return client.post("/auth/logout", json={"refresh_token": refresh_token})

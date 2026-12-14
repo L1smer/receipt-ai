@@ -2,7 +2,7 @@ from fastapi.testclient import TestClient
 
 from backend.auth.security import broken_password_rules
 
-from .helpers import EMAIL, PASSWORD, bearer, log_in, post_signup, sign_up
+from .helpers import EMAIL, PASSWORD, bearer, log_in, log_out, post_signup, refresh, sign_up
 
 
 def test_sign_up_creates_the_account_and_signs_it_in(client: TestClient) -> None:
@@ -50,22 +50,51 @@ def test_a_wrong_password_and_an_unknown_email_get_the_same_answer(client: TestC
         assert response.json() == {"detail": "login_wrong"}
 
 
-def test_a_refresh_token_works_once(client: TestClient) -> None:
+def test_an_old_refresh_token_stops_when_its_replacement_is_used(client: TestClient) -> None:
     first = sign_up(client)["refresh_token"]
-    second = client.post("/auth/refresh", json={"refresh_token": first}).json()["refresh_token"]
+    second = refresh(client, first).json()["refresh_token"]
     assert second != first
-    refused = client.post("/auth/refresh", json={"refresh_token": first})
+    assert refresh(client, second).status_code == 200
+    refused = refresh(client, first)
     assert refused.status_code == 401
     assert refused.json() == {"detail": "refresh_invalid"}
-    assert client.post("/auth/refresh", json={"refresh_token": second}).status_code == 200
+
+
+def test_a_lost_answer_does_not_end_the_session(client: TestClient) -> None:
+    kept = sign_up(client)["refresh_token"]
+    # The server answers, but the phone loses the connection first, twice, and keeps the old token.
+    lost = [refresh(client, kept).json()["refresh_token"] for _ in range(2)]
+
+    tokens = refresh(client, kept).json()
+    assert client.get("/auth/me", headers=bearer(tokens)).status_code == 200
+    # Only the last replacement counts, so one session never has two working tokens.
+    for token in lost:
+        assert refresh(client, token).status_code == 401
+    assert refresh(client, tokens["refresh_token"]).status_code == 200
+    assert refresh(client, kept).status_code == 401
 
 
 def test_log_out_ends_the_session(client: TestClient) -> None:
     refresh_token = sign_up(client)["refresh_token"]
-    body = {"refresh_token": refresh_token}
-    assert client.post("/auth/logout", json=body).status_code == 204
-    assert client.post("/auth/refresh", json=body).status_code == 401
-    assert client.post("/auth/logout", json=body).status_code == 204
+    assert log_out(client, refresh_token).status_code == 204
+    assert refresh(client, refresh_token).status_code == 401
+    assert log_out(client, refresh_token).status_code == 204
+
+
+def test_log_out_also_ends_the_token_before(client: TestClient) -> None:
+    first = sign_up(client)["refresh_token"]
+    second = refresh(client, first).json()["refresh_token"]
+    assert log_out(client, second).status_code == 204
+    for token in (first, second):
+        assert refresh(client, token).status_code == 401
+
+
+def test_log_out_after_a_lost_answer_ends_the_lost_token_too(client: TestClient) -> None:
+    kept = sign_up(client)["refresh_token"]
+    lost = refresh(client, kept).json()["refresh_token"]
+    assert log_out(client, kept).status_code == 204
+    for token in (kept, lost):
+        assert refresh(client, token).status_code == 401
 
 
 def test_me_needs_an_access_token(client: TestClient) -> None:

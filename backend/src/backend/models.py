@@ -51,7 +51,11 @@ class User(Base):
 
 
 class RefreshToken(Base):
-    """One per signed-in phone. Only the hash is kept, and each token works once."""
+    """Each refresh swaps a phone's token for a new one. Only the hash is kept.
+
+    A used token works again until its replacement is used: when the answer with the replacement got
+    lost on the way, the old token is all the phone has.
+    """
 
     __tablename__ = "refresh_tokens"
 
@@ -63,6 +67,10 @@ class RefreshToken(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     used_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    #: The token it was swapped for. Null for a new token, and for one that log out ended.
+    replaced_by_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("refresh_tokens.id", ondelete="SET NULL"), index=True
+    )
 
 
 class Receipt(Base):

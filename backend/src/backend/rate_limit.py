@@ -78,10 +78,12 @@ class PasswordTries:
     """Log in also limits the tries for one email. The right password sets them back to zero."""
 
     from_address = parse_many("10/15 minutes")
-    from_anywhere = parse_many("100/day")
+    # Against guessing from many addresses at once. Whoever fills it locks the owner out as well, so
+    # it is far more than a few addresses can send, and the window is short.
+    from_anywhere = parse_many("300/hour")
 
     def __init__(self, request: Request, email: str) -> None:
-        # Hashed, because the email can be text of any length and the count is kept for a day.
+        # Hashed, because the email can be text of any length and the count is kept for an hour.
         account = hashlib.sha256(email.encode()).hexdigest()
         self.here = ("password", client_address(request), account)
         self.anywhere = ("password", account)
