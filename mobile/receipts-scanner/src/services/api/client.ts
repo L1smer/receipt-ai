@@ -14,16 +14,11 @@ export const API_URL =
  */
 export const serverErrorCodes = [
   "email_taken",
-  "signup_busy",
-  "email_unavailable",
-  "code_wrong",
-  "code_expired",
-  "code_locked",
-  "signup_expired",
   "password_weak",
   "login_wrong",
   "refresh_invalid",
   "not_authenticated",
+  "too_many_requests",
 ] as const;
 
 export type ServerErrorCode = (typeof serverErrorCodes)[number];
@@ -38,6 +33,8 @@ export class ApiError extends Error {
   constructor(
     readonly code: ApiErrorCode,
     readonly status = 0,
+    /** Seconds to wait before trying again, when the server says so. */
+    readonly retryAfter?: number,
   ) {
     super(`The backend answered ${code} (${status}).`);
     this.name = "ApiError";
@@ -78,7 +75,8 @@ export function createApi(baseUrl = API_URL, fetchFn: typeof fetch = fetch): Api
     const json: unknown = await response.json().catch(() => null);
     if (!response.ok) {
       const detail = (json as { detail?: unknown } | null)?.detail;
-      throw new ApiError(isServerErrorCode(detail) ? detail : "unknown", response.status);
+      const retryAfter = Number(response.headers.get("Retry-After")) || undefined;
+      throw new ApiError(isServerErrorCode(detail) ? detail : "unknown", response.status, retryAfter);
     }
     return json as T;
   };

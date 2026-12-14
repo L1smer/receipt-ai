@@ -1,7 +1,8 @@
-import { Redirect } from "expo-router";
+import { Redirect, router } from "expo-router";
 import { useRef } from "react";
 import { StyleSheet, Text, View, type TextInput } from "react-native";
 
+import { AuthLink } from "@/components/auth/AuthLink";
 import { AuthScreen } from "@/components/auth/AuthScreen";
 import { PasswordTiles } from "@/components/auth/PasswordTiles";
 import { StepHeader } from "@/components/auth/StepHeader";
@@ -17,18 +18,28 @@ export default function PasswordScreen() {
   const form = useCreatePassword();
   const confirmField = useRef<TextInput>(null);
 
-  if (!form.email) return <Redirect href="/sign-up" />;
+  const { email } = form;
+  if (!email) return <Redirect href="/sign-up" />;
 
   return (
     <AuthScreen
-      header={<StepHeader step={3} />}
+      header={<StepHeader step={2} />}
       footer={
-        <Button
-          label="Create account"
-          busy={form.isCreating}
-          disabled={!form.canCreate}
-          onPress={form.create}
-        />
+        <>
+          <Button
+            label="Create account"
+            busy={form.isCreating}
+            disabled={!form.canCreate}
+            onPress={form.create}
+          />
+          {form.hasAccount && (
+            <AuthLink
+              question="Already have one?"
+              action="Log in"
+              onPress={() => router.push({ pathname: "/log-in", params: { email } })}
+            />
+          )}
+        </>
       }
     >
       <View style={styles.intro}>
@@ -36,7 +47,7 @@ export default function PasswordScreen() {
           Create a secure password
         </Text>
         <Text style={styles.text}>
-          You&apos;ll use it with <Text style={styles.email}>{form.email}</Text> to log in.
+          You&apos;ll use it with <Text style={styles.email}>{email}</Text> to log in.
         </Text>
       </View>
 

@@ -30,26 +30,10 @@ export function createAuthApi(api: Api, now = Date.now) {
   });
 
   return {
-    /** Step 1: emails a code. Resolves to the seconds before another can be sent. */
-    async startSignup(input: { name: string; email: string; weeklySummary: boolean }) {
-      const body = { name: input.name, email: input.email, weekly_summary: input.weeklySummary };
-      const json = await api<{ resend_in: number }>({ path: "/auth/signup", body });
-      return json.resend_in;
-    },
-
-    /** Step 2: resolves to the token that proves the email in step 3. */
-    async verifySignup(email: string, code: string) {
-      const json = await api<{ signup_token: string }>({
-        path: "/auth/signup/verify",
-        body: { email, code },
-      });
-      return json.signup_token;
-    },
-
-    /** Step 3: creates the account and signs it in. */
-    async completeSignup(signupToken: string, password: string) {
-      const body = { signup_token: signupToken, password };
-      return tokens(await api<TokensJson>({ path: "/auth/signup/complete", body }));
+    /** Creates the account and signs it in. */
+    async signUp(input: { name: string; email: string; password: string }) {
+      const body = { name: input.name, email: input.email, password: input.password };
+      return tokens(await api<TokensJson>({ path: "/auth/signup", body }));
     },
 
     async logIn(email: string, password: string) {

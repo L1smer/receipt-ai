@@ -3,11 +3,11 @@ import { ApiError, createApi } from "./client";
 
 type Call = { url: string; init: RequestInit };
 
-function server(status: number, json?: unknown) {
+function server(status: number, json?: unknown, headers?: Record<string, string>) {
   const calls: Call[] = [];
   const fetchFn = (async (url: string, init: RequestInit) => {
     calls.push({ url, init });
-    return new Response(json === undefined ? null : JSON.stringify(json), { status });
+    return new Response(json === undefined ? null : JSON.stringify(json), { status, headers });
   }) as typeof fetch;
   return { calls, api: createApi("http://api", fetchFn) };
 }
@@ -20,17 +20,23 @@ const tokensJson = {
   account: { id: "user-1", email: "maksym@example.com", name: "Maksym" },
 };
 
-test("step 1 sends JSON and returns the wait before a new code", async () => {
-  const { calls, api } = server(202, { resend_in: 60 });
-  const auth = createAuthApi(api);
-  const input = { name: "Maksym", email: "maksym@example.com", weeklySummary: true };
+test("sign-up sends JSON and returns the new account's tokens", async () => {
+  const { calls, api } = server(201, tokensJson);
+  const input = {
+    name: "Maksym",
+    email: "maksym@example.com",
+    password: "Pineapple4!",
+  };
 
-  await expect(auth.startSignup(input)).resolves.toBe(60);
+  await expect(createAuthApi(api).signUp(input)).resolves.toMatchObject({
+    refreshToken: "refresh",
+    account: tokensJson.account,
+  });
   expect(calls[0].url).toBe("http://api/auth/signup");
   expect(JSON.parse(String(calls[0].init.body))).toEqual({
     name: "Maksym",
     email: "maksym@example.com",
-    weekly_summary: true,
+    password: "Pineapple4!",
   });
 });
 
@@ -58,6 +64,16 @@ test("an access token goes in the Authorization header", async () => {
 test("the server's reasons become ApiErrors", async () => {
   const { api } = server(409, { detail: "email_taken" });
   await expect(api({ path: "/auth/signup" })).rejects.toEqual(new ApiError("email_taken", 409));
+});
+
+test("a limit says how long to wait", async () => {
+  const limited = server(429, { detail: "too_many_requests" }, { "Retry-After": "840" });
+  await expect(limited.api({ path: "/auth/token" })).rejects.toMatchObject({
+    code: "too_many_requests",
+    retryAfter: 840,
+  });
+  const silent = server(429, { detail: "too_many_requests" });
+  await expect(silent.api({ path: "/auth/token" })).rejects.toHaveProperty("retryAfter", undefined);
 });
 
 test("answers the app does not expect are unknown errors", async () => {

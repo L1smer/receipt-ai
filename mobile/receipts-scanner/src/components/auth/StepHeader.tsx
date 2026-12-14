@@ -5,11 +5,11 @@ import { IconButton } from "@/components/IconButton";
 import { colors, fonts } from "@/theme";
 
 /** The back button, and which step of sign-up this is. */
-export function StepHeader({ step }: { step?: 1 | 2 | 3 }) {
+export function StepHeader({ step }: { step?: 1 | 2 }) {
   return (
     <View style={styles.header}>
       <IconButton icon="back" label="Back" onPress={() => router.back()} />
-      {step && <Text style={styles.step}>Step {step} of 3</Text>}
+      {step && <Text style={styles.step}>Step {step} of 2</Text>}
     </View>
   );
 }

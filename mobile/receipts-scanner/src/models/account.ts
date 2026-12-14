@@ -7,4 +7,5 @@ export const NAME_MAX_LENGTH = 50;
 export const normalizeEmail = (email: string): string => email.trim().toLowerCase();
 
 /** Catches typos only; the backend checks the address properly. */
-export const looksLikeEmail = (email: string): boolean => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim());
+export const looksLikeEmail = (email: string): boolean =>
+  /^[^\s@.,]+(\.[^\s@.,]+)*@[^\s@.,]+(\.[^\s@.,]+)+$/.test(email.trim());
