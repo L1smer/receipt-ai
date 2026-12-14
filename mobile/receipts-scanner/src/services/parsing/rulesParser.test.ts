@@ -246,6 +246,13 @@ SUMA PLN | 34,99
   expect(brief(items)).toEqual([["Kawa ziarnista 250 g", 3499]]);
 });
 
+test("a barcode before the price is not a quantity", async () => {
+  const { items } = await parse(
+    "SHOP\nPARAGON FISKALNY\nMleko 5901234567890 x 3,49 | 3,49A\nSUMA PLN | 3,49",
+  );
+  expect(items).toMatchObject([{ name: "Mleko", quantityMilli: 1000, totalMinor: 349 }]);
+});
+
 test("an address is not taken for the shop's name", async () => {
   const { storeName } = await parse(`
 ulProsta83A/U2

@@ -10,7 +10,11 @@ export function KeyboardSafeView({ style, ...props }: ViewProps) {
 }
 
 function useKeyboardHeight(): number {
-  const [height, setHeight] = useState(0);
+  // A screen can open with the keyboard already up, focus moving from the screen before.
+  const [height, setHeight] = useState(() => {
+    const metrics = Keyboard.metrics();
+    return metrics ? Math.max(0, Dimensions.get("screen").height - metrics.screenY) : 0;
+  });
 
   useEffect(() => {
     // Only iOS announces the keyboard before it moves.

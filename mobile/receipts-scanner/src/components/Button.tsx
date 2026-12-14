@@ -1,6 +1,16 @@
-import { Pressable, StyleSheet, Text, type StyleProp, type ViewStyle } from "react-native";
+import {
+  ActivityIndicator,
+  Pressable,
+  StyleSheet,
+  Text,
+  View,
+  type StyleProp,
+  type ViewStyle,
+} from "react-native";
 
 import { colors, fonts } from "@/theme";
+
+import { Icon, type IconName } from "./Icon";
 
 type Props = {
   label: string;
@@ -9,7 +19,11 @@ type Props = {
   variant?: "primary" | "outline" | "ghost";
   /** `sm` fits inside cards. */
   size?: "lg" | "sm";
+  /** Before the label. */
+  icon?: IconName;
   disabled?: boolean;
+  /** Waiting for its action: a spinner instead of the label, and presses are ignored. */
+  busy?: boolean;
   style?: StyleProp<ViewStyle>;
 };
 
@@ -18,14 +32,19 @@ export function Button({
   onPress,
   variant = "primary",
   size = "lg",
+  icon,
   disabled = false,
+  busy = false,
   style,
 }: Props) {
+  const color = disabled ? colors.textDisabled : variant === "primary" ? colors.ink : colors.cream;
+
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityState={{ disabled }}
-      disabled={disabled}
+      accessibilityLabel={label}
+      accessibilityState={{ disabled, busy }}
+      disabled={disabled || busy}
       onPress={onPress}
       style={({ pressed }) => [
         styles.base,
@@ -37,16 +56,14 @@ export function Button({
         style,
       ]}
     >
-      <Text
-        style={[
-          styles.label,
-          size === "sm" && styles.labelSm,
-          variant === "primary" && styles.labelPrimary,
-          disabled && styles.labelDisabled,
-        ]}
-      >
-        {label}
-      </Text>
+      {busy ? (
+        <ActivityIndicator color={color} />
+      ) : (
+        <View style={styles.content}>
+          {icon && <Icon name={icon} color={color} />}
+          <Text style={[styles.label, size === "sm" && styles.labelSm, { color }]}>{label}</Text>
+        </View>
+      )}
     </Pressable>
   );
 }
@@ -61,8 +78,7 @@ const styles = StyleSheet.create({
   ghost: {},
   disabled: { backgroundColor: colors.moss, borderWidth: 0 },
   pressed: { opacity: 0.75 },
-  label: { fontFamily: fonts.extrabold, fontSize: 15, color: colors.cream },
+  content: { flexDirection: "row", alignItems: "center", gap: 10 },
+  label: { fontFamily: fonts.extrabold, fontSize: 15 },
   labelSm: { fontSize: 13 },
-  labelPrimary: { color: colors.ink },
-  labelDisabled: { color: colors.textDisabled },
 });

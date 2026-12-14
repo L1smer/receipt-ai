@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useState } from "react";
 
 import type { PinaMessage } from "@/models/pina";
-import { currentUserId, receiptRepository, userRepository } from "@/repositories";
+import { receiptRepository, userRepository } from "@/repositories";
 import { ocrService, receiptParser } from "@/services";
 import { pickPhoto } from "@/services/gallery/galleryService";
 import { deletePhoto, photoUri, storePhoto } from "@/services/images/imageService";
 
+import { currentUserId } from "./account";
 import { scanReceipt, type Photo, type ScanDeps } from "./scanReceipt";
 
 const deps: ScanDeps = {
@@ -14,7 +15,7 @@ const deps: ScanDeps = {
   ocr: ocrService,
   parser: receiptParser,
   receipts: receiptRepository,
-  user: () => userRepository.get(currentUserId),
+  user: () => userRepository.get(currentUserId()),
   now: Date.now,
 };
 
@@ -85,8 +86,8 @@ export function useScan(onRead: (receiptId: string) => void) {
         state.phase === "failed" && state.receiptId
           ? state.receiptId
           : receiptRepository.createDraft({
-              userId: currentUserId,
-              currencyCode: userRepository.get(currentUserId).currencyCode,
+              userId: currentUserId(),
+              currencyCode: userRepository.get(currentUserId()).currencyCode,
               source: "manual",
             });
       onRead(receiptId);

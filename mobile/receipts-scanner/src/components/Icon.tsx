@@ -25,6 +25,25 @@ const shapes = {
       <Path d="m21 16-5-5-9 9" />
     </>
   ),
+  mail: (
+    <>
+      <Rect x={3} y={5} width={18} height={14} rx={3} />
+      <Path d="m4 7 8 6 8-6" />
+    </>
+  ),
+  eye: (
+    <>
+      <Path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z" />
+      <Circle cx={12} cy={12} r={3} />
+    </>
+  ),
+  eyeOff: (
+    <>
+      <Path d="M10.6 5.1A10 10 0 0 1 12 5c6.4 0 10 7 10 7a17 17 0 0 1-2.6 3.5M6.6 6.6C3.6 8.5 2 12 2 12s3.6 7 10 7a9.7 9.7 0 0 0 5.4-1.6" />
+      <Path d="M9.9 9.9a3 3 0 0 0 4.2 4.2M3 3l18 18" />
+    </>
+  ),
+  cloudOff: <Path d="M3 3l18 18M8.5 8.6A5 5 0 0 0 7 18h10.5M20.6 16.4A4 4 0 0 0 17 10h-.6A6 6 0 0 0 10 6.2" />,
 } as const;
 
 export type IconName = keyof typeof shapes;

@@ -1,8 +1,9 @@
 import { useCallback, useState } from "react";
 
 import { categoryLabel } from "@/models/category";
-import { currentUserId, receiptRepository } from "@/repositories";
+import { receiptRepository } from "@/repositories";
 
+import { currentUserId } from "./account";
 import { groupByMonth } from "./dashboard";
 
 export type ReceiptListFilter = { categoryId?: string; from?: string; to?: string };
@@ -11,7 +12,7 @@ export function useReceiptList({ categoryId, from, to }: ReceiptListFilter) {
   const load = useCallback(
     () =>
       groupByMonth(
-        receiptRepository.listSaved(currentUserId, { categoryId, from, to }),
+        receiptRepository.listSaved(currentUserId(), { categoryId, from, to }),
         new Date(),
       ),
     [categoryId, from, to],
