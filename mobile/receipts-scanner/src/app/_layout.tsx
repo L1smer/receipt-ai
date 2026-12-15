@@ -53,6 +53,8 @@ export default function RootLayout() {
             name="receipt/saved"
             options={{ gestureEnabled: false, animation: "fade" }}
           />
+          {/* Developer tool, only in development builds (dev menu). */}
+          <Stack.Screen name="dev/ocr-export" />
         </Stack.Protected>
         {/* Until someone signs in, these are the only screens. */}
         <Stack.Protected guard={!isSignedIn}>

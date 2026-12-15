@@ -1,3 +1,4 @@
+import { router } from "expo-router";
 import { useEffect } from "react";
 
 import { sampleData } from "@/repositories";
@@ -21,6 +22,8 @@ export function useDevMenu(onChange: () => void) {
         entry("Add sample receipts", () => sampleData.add(currentUserId())),
         entry("Remove sample receipts", sampleData.remove),
         entry("Sync now", () => void sync.sync()),
+        // Training data for the language model (ml/README.md).
+        entry("Export OCR for training", () => router.push("/dev/ocr-export")),
         // Until the profile screen has a button for it.
         entry("Sign out", () => void signOut()),
       ]),
