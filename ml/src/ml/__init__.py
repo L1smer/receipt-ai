@@ -1,2 +1,4 @@
 def main() -> None:
-    print("Hello from ml!")
+    from ml.receipts.cli import main as receipts_main
+
+    receipts_main()
