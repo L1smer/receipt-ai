@@ -50,6 +50,7 @@ def main(argv: list[str] | None = None) -> None:
 
     p = sub.add_parser("tasks", help="write files/tasks.json for Label Studio")
     p.add_argument("--rids", help="only these receipts, comma separated")
+    p.add_argument("--splits", help="only these splits, e.g. val,test (new = not split yet)")
     p.add_argument("--all", action="store_true", help="also receipts that have a label")
     p.add_argument("--max-side", type=int, default=2000)
 
@@ -86,7 +87,8 @@ def main(argv: list[str] | None = None) -> None:
             photos.add_batch(ws, args.folder, args.batch)
         case "tasks":
             rids = {r.strip() for r in args.rids.split(",")} if args.rids else None
-            photos.make_tasks(ws, rids, args.all, args.max_side)
+            splits = {s.strip() for s in args.splits.split(",")} if args.splits else None
+            photos.make_tasks(ws, rids, splits, args.all, args.max_side)
         case "import-labels":
             labels.import_labels(ws, args.export)
         case "split":

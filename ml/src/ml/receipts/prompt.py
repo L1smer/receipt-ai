@@ -5,8 +5,12 @@ Answer: one JSON object, keys always in this order:
 
     {"store": "Таврія В", "date": "2026-12-09", "time": "20:19", "currency": "UAH",
      "total": 469.0, "deposit": null,
-     "items": [{"name": "...", "qty": 0.352, "unit_price": 279.9, "discount": 0.13,
-                "total": 98.39}]}
+     "items": [{"name": "Огірки вага (Україна) колючий", "product": "cucumber", "qty": 0.352,
+                "unit_price": 279.9, "discount": 0.13, "total": 98.39}]}
+
+"name" is the item as printed. "product" is what it is, in plain English and lower case, the way a
+person would name it in a "what do I buy most" report: "cappuccino", "milk", "banana". No brand,
+size or percent, so the same thing from different shops and countries gets the same product.
 
 Money is in the receipt's currency with a dot ("12.50"), item total is after its discount,
 items + deposit = total. Unknown values are null.
@@ -17,17 +21,19 @@ from __future__ import annotations
 import json
 from typing import Any
 
-PROMPT_VERSION = 1
+PROMPT_VERSION = 2
 
 SYSTEM = (
     "You read shop receipts. The user gives the text that OCR found on a receipt photo, one "
     "printed row per line; OCR makes mistakes. Answer with one JSON object and nothing else: "
     '{"store": string|null, "date": "YYYY-MM-DD"|null, "time": "HH:MM"|null, '
     '"currency": "UAH"|"PLN"|"EUR"|"CZK"|"TRY"|other ISO code|null, "total": number|null, '
-    '"deposit": number|null, "items": [{"name": string, "qty": number, '
+    '"deposit": number|null, "items": [{"name": string, "product": string, "qty": number, '
     '"unit_price": number|null, "discount": number, "total": number}]}. '
     "total is the amount paid. An item's total is after its discount. Cancelled lines are left "
-    "out. Bottle deposits go in deposit, not in items. Use null for what you cannot read."
+    "out. Bottle deposits go in deposit, not in items. name is the item as printed; product is "
+    "what it is in plain lower-case English without brand, size or percent, the way a person "
+    'would say it ("cappuccino", "milk", "banana"). Use null for what you cannot read.'
 )
 
 
@@ -47,6 +53,7 @@ def target(label: dict[str, Any]) -> dict[str, Any]:
         "items": [
             {
                 "name": item.get("name") or "",
+                "product": item.get("product"),
                 "qty": item.get("qty") if item.get("qty") is not None else 1,
                 "unit_price": item.get("unit_price"),
                 "discount": item.get("discount") or 0,
@@ -101,6 +108,7 @@ def from_rules(receipt: dict[str, Any]) -> dict[str, Any]:
         "items": [
             {
                 "name": item.get("rawName") or item.get("name") or "",
+                "product": None,
                 "qty": (item.get("quantityMilli") or 1000) / 1000,
                 "unit_price": money(item.get("unitPriceMinor")),
                 "discount": money(item.get("discountMinor")) or 0,

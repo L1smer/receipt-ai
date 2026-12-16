@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import csv
 import hashlib
 import json
 import re
@@ -32,7 +33,10 @@ def number(text: Any) -> float | None:
 
 
 def parse_items(text: str | None, rid: str, problems: list[str]) -> list[dict[str, Any]]:
-    """One item per line: name | qty | unit_price | total [| discount]."""
+    """One item per line: name | qty | unit_price | total | discount | product.
+
+    Older labels have no product column, and the oldest no discount column either.
+    """
     items = []
     for n, line in enumerate((text or "").splitlines(), 1):
         if not line.strip():
@@ -49,8 +53,15 @@ def parse_items(text: str | None, rid: str, problems: list[str]) -> list[dict[st
         }
         if len(columns) > 4 and number(columns[4]):
             item["discount"] = number(columns[4])
+        if len(columns) > 5:
+            item["product"] = clean_product(columns[5])
         items.append(item)
     return items
+
+
+def clean_product(text: str) -> str | None:
+    """Product names are lower case with single spaces: "Cappuccino " -> "cappuccino"."""
+    return " ".join(text.casefold().split()) or None
 
 
 def check(rid: str, label: dict[str, Any]) -> list[str]:
@@ -61,6 +72,9 @@ def check(rid: str, label: dict[str, Any]) -> list[str]:
         problems.append(f"{rid}: time should be HH:MM, got {label['time']!r}")
     if label["total"] is None:
         problems.append(f"{rid}: no total")
+    nameless = [i["name"] for i in label["items"] if not i.get("product")]
+    if nameless:
+        problems.append(f"{rid}: no product for {', '.join(repr(n) for n in nameless[:3])}")
     elif label["items"]:
         items = sum(i["total"] or 0 for i in label["items"]) + (label["deposit"] or 0)
         if abs(items - label["total"]) > 0.05:
@@ -99,6 +113,7 @@ def import_labels(ws: Workspace, export: Path) -> None:
         tasks = json.load(f)
     rows = {r["rid"]: r for r in ws.read_manifest()}
     problems: list[str] = []
+    products = read_products(ws)
     saved = skipped = 0
     for task in tasks:
         annotations = [a for a in task.get("annotations", []) if not a.get("was_cancelled")]
@@ -109,6 +124,7 @@ def import_labels(ws: Workspace, export: Path) -> None:
         latest = max(annotations, key=lambda a: a.get("updated_at") or a.get("created_at") or "")
         label = from_annotation(rid, latest["result"], problems)
         write_json(ws.root / "labels" / f"{rid}.json", label)
+        learn_products(products, label, rows[rid]["store"] or label["merchant"] or "")
         row = rows[rid]
         if label["photo_quality"] == "not a receipt":
             row["status"] = "excluded"
@@ -119,12 +135,57 @@ def import_labels(ws: Workspace, export: Path) -> None:
         row["total"] = f"{label['total']:.2f}" if label["total"] is not None else row["total"]
         saved += 1
     ws.write_manifest(list(rows.values()))
+    write_products(ws, products)
     (ws.root / "labels").mkdir(exist_ok=True)
     (ws.root / "labels" / "problems.txt").write_text("\n".join(problems) + "\n", encoding="utf-8")
     print(f"{saved} labels saved to {ws.root / 'labels'} ({skipped} marked 'not a receipt').")
     print(f"{len(problems)} problems, see labels/problems.txt. Fix them in Label Studio and import")
     print("again; the newest answer replaces the old one.")
     print("Next: ml split")
+
+
+# products.csv: every item name you have labeled, with the product you gave it. `ml tasks` uses it
+# to pre-fill the product of the same item on later receipts. It only helps labeling: the app
+# does not use it, the model learns the products instead.
+
+ProductKey = tuple[str, str]
+
+
+def item_key(name: str) -> str:
+    return " ".join(name.casefold().split())
+
+
+def read_products(ws: Workspace) -> dict[ProductKey, str]:
+    path = ws.root / "products.csv"
+    if not path.exists():
+        return {}
+    with open(path, encoding="utf-8", newline="") as f:
+        return {
+            (item_key(r["raw_name"]), store_key(r["store"])): r["product"]
+            for r in csv.DictReader(f)
+        }
+
+
+def write_products(ws: Workspace, products: dict[ProductKey, str]) -> None:
+    with open(ws.root / "products.csv", "w", encoding="utf-8", newline="") as f:
+        writer = csv.writer(f)
+        writer.writerow(["raw_name", "store", "product"])
+        for (name, store), product in sorted(products.items()):
+            writer.writerow([name, store, product])
+
+
+def learn_products(products: dict[ProductKey, str], label: dict[str, Any], store: str) -> None:
+    for item in label.get("items") or []:
+        if item.get("product") and item.get("name"):
+            products[(item_key(item["name"]), store_key(store))] = item["product"]
+
+
+def suggest_product(products: dict[ProductKey, str], name: str, store: str) -> str | None:
+    """The product given to this item name before: in this store first, then anywhere."""
+    key = item_key(name)
+    if (hit := products.get((key, store_key(store)))) is not None:
+        return hit
+    return next((product for (n, _), product in products.items() if n == key), None)
 
 
 def bucket(unit: str, train: int = 80, val: int = 10) -> str:

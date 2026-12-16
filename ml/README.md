@@ -56,6 +56,23 @@ step comes next.
 - **Datasets never change.** `ml build` refuses an existing name; build a new one instead.
 - **Spell stores the same way every time** (`Таврія В`, `Żabka`): the split goes by store name.
 
+## Labeling on another computer (laptop)
+
+Label Studio runs fully offline once its Docker image is downloaded, so you can label anywhere.
+The PC stays the place where `ml` runs and the data lives; the laptop only shows the tasks.
+
+1. **PC:** `uv run ml tasks --all --splits val,test` (or leave out `--splits` for everything).
+   Receipts you already checked start from your answer, the others from the pre-filled one, and
+   every item gets a suggested product.
+2. Copy the PC's `files\` folder (photos + `tasks.json`) to the laptop.
+3. **Laptop, with internet:** install Docker Desktop and run the same `docker run` command as on
+   the PC, with the laptop's paths. Create a project, paste `label-studio/labeling_config.xml`,
+   add the local-files storage, import `tasks.json`.
+4. **Anywhere:** label at http://localhost:8080 (Docker Desktop must be running).
+5. **Back home:** export JSON on the laptop, copy it to the PC, `uv run ml import-labels <file>`.
+
+Label each receipt on one computer only: the last import wins.
+
 ## Step 6: the app's OCR export
 
 The model must learn from the text the **app's** OCR produces, mistakes included, so this step
@@ -82,9 +99,23 @@ rows, one per line. The answer is one JSON object:
 ```json
 {"store": "Таврія В", "date": "2026-12-09", "time": "20:19", "currency": "UAH",
  "total": 469.0, "deposit": null,
- "items": [{"name": "Банан Кавендіш вага", "qty": 0.348, "unit_price": 82.9,
-            "discount": 0.04, "total": 28.81}]}
+ "items": [{"name": "Банан Кавендіш вага", "product": "banana", "qty": 0.348,
+            "unit_price": 82.9, "discount": 0.04, "total": 28.81}]}
 ```
+
+`product` is what the item is, in plain lower-case English, the way a person would name it in a
+"what do I buy most" report: `cappuccino`, `milk`, `banana`, `trash bags`. No brand, size or
+percent, so the same thing bought in different shops and countries adds up. The app groups
+spending by it; `name` keeps the printed text.
+
+### Labeling products
+
+In Label Studio each item line has six columns:
+`name | qty | unit_price | total | discount | product`, for example
+`Кава Американо з молоком L | 1 | 73.99 | 73.99 | 0 | americano`. Pick the product name you would
+want to see in the report, and use the same one every time (`cappuccino`, not sometimes
+`capuccino large`). `ml import-labels` remembers every name → product pair in `products.csv`, and
+`ml tasks` pre-fills it on the next receipts, so repeated items only need a glance.
 
 When the app runs the model (llama.rn, ADR-005), it must send the same system prompt and the same
 rows, or the model sees something it was not trained on. Change `PROMPT_VERSION` whenever the
@@ -101,6 +132,7 @@ receipts:
 | `valid_json` | the answer is a JSON object |
 | `store`, `date`, `total`, `currency` | that field is right (store: close enough to the label) |
 | `items_f1` | items found with the right total and a similar name (F1 over all items) |
+| `products` | labeled items that were found **and** got the same product name ("cappuccino") |
 | `adds_up` | the answer's items + deposit equal its total: when not, the app asks for a check (ADR-006) |
 | `all_main` | store, date and total all right |
 

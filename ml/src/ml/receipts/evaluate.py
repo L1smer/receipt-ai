@@ -16,7 +16,17 @@ from typing import Any
 from .prompt import answer_text, from_rules, parse_answer
 from .workspace import Workspace, read_jsonl, write_json, write_jsonl
 
-METRICS = ("valid_json", "store", "date", "total", "currency", "items_f1", "adds_up", "all_main")
+METRICS = (
+    "valid_json",
+    "store",
+    "date",
+    "total",
+    "currency",
+    "items_f1",
+    "products",
+    "adds_up",
+    "all_main",
+)
 
 
 def _same_text(a: Any, b: Any, cutoff: float) -> bool:
@@ -44,7 +54,14 @@ def score_one(answer: dict[str, Any] | None, gold: dict[str, Any]) -> dict[str, 
     """Scores of one receipt. `gold` and `answer` are in the prompt.target() format."""
     gold_items = _items(gold)
     if answer is None:
-        return {"valid_json": 0, "items_tp": 0, "items_pred": 0, "items_gold": len(gold_items)}
+        return {
+            "valid_json": 0,
+            "items_tp": 0,
+            "items_pred": 0,
+            "items_gold": len(gold_items),
+            "products_right": 0,
+            "products_gold": sum(1 for i in gold_items if i.get("product")),
+        }
     store = _same_text(answer.get("store"), gold.get("store"), 0.8)
     date = answer.get("date") == gold.get("date")
     total = _same_money(answer.get("total"), gold.get("total"))
@@ -53,7 +70,7 @@ def score_one(answer: dict[str, Any] | None, gold: dict[str, Any]) -> dict[str, 
     # An item counts as found when its total matches and its name is close enough.
     predicted = _items(answer)
     used: set[int] = set()
-    found = 0
+    found = products_right = 0
     for item in gold_items:
         for i, guess in enumerate(predicted):
             if (
@@ -63,6 +80,7 @@ def score_one(answer: dict[str, Any] | None, gold: dict[str, Any]) -> dict[str, 
             ):
                 used.add(i)
                 found += 1
+                products_right += int(_same_product(guess.get("product"), item.get("product")))
                 break
 
     adds_up = 0
@@ -85,7 +103,17 @@ def score_one(answer: dict[str, Any] | None, gold: dict[str, Any]) -> dict[str, 
         "items_tp": found,
         "items_pred": len(predicted),
         "items_gold": len(gold_items),
+        "products_right": products_right,
+        "products_gold": sum(1 for i in gold_items if i.get("product")),
     }
+
+
+def _same_product(a: Any, b: Any) -> bool:
+    return (
+        bool(a)
+        and bool(b)
+        and " ".join(str(a).casefold().split()) == " ".join(str(b).casefold().split())
+    )
 
 
 def summarize(per_receipt: list[dict[str, Any]]) -> dict[str, float]:
@@ -97,6 +125,11 @@ def summarize(per_receipt: list[dict[str, Any]]) -> dict[str, float]:
     precision = tp / max(1, sum(r["items_pred"] for r in per_receipt))
     recall = tp / max(1, sum(r["items_gold"] for r in per_receipt))
     summary["items_f1"] = round(2 * precision * recall / max(1e-9, precision + recall), 3)
+    # Of the items that have a product in the label: found, and with the same product.
+    right = sum(r.get("products_right", 0) for r in per_receipt)
+    summary["products"] = round(
+        right / max(1, sum(r.get("products_gold", 0) for r in per_receipt)), 3
+    )
     summary["n"] = len(per_receipt)
     return summary
 
@@ -183,7 +216,18 @@ def show_models(ws: Workspace) -> None:
         return
     with open(registry, encoding="utf-8") as f:
         rows = list(csv.DictReader(f))
-    header = ["model", "dataset", "split", "n", "all_main", "store", "date", "total", "items_f1"]
+    header = [
+        "model",
+        "dataset",
+        "split",
+        "n",
+        "all_main",
+        "store",
+        "date",
+        "total",
+        "items_f1",
+        "products",
+    ]
     print("  ".join(f"{h:<14}" for h in header))
     for row in rows:
         print("  ".join(f"{row.get(h, ''):<14}" for h in header))

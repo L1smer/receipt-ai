@@ -11,6 +11,7 @@ from typing import Any
 import pillow_heif
 from PIL import Image, ImageOps
 
+from .labels import read_products, suggest_product
 from .workspace import Row, Workspace, next_rid, write_json
 
 pillow_heif.register_heif_opener()
@@ -101,14 +102,23 @@ def add_batch(ws: Workspace, source: Path, batch: str | None) -> None:
     print("Next: ml tasks")
 
 
-def make_tasks(ws: Workspace, rids: set[str] | None, include_labeled: bool, max_side: int) -> None:
+def make_tasks(
+    ws: Workspace,
+    rids: set[str] | None,
+    splits: set[str] | None,
+    include_labeled: bool,
+    max_side: int,
+) -> None:
     rows = [r for r in ws.read_manifest() if r["status"] == "keep"]
+    if splits:
+        rows = [r for r in rows if (r["split"] or "new") in splits]
     if rids:
         rows = [r for r in rows if r["rid"] in rids]
     elif not include_labeled:
         rows = [r for r in rows if ws.label(r["rid"]) is None]
 
     index = ws.photo_index()
+    products = read_products(ws)
     out = ws.files / "receipts"
     out.mkdir(parents=True, exist_ok=True)
     tasks, missing = [], []
@@ -136,6 +146,10 @@ def make_tasks(ws: Workspace, rids: set[str] | None, include_labeled: bool, max_
         # Start from the checked label when relabeling, else from a pre-filled guess.
         start = ws.label(row["rid"]) or ws.prelabel(row["rid"])
         if start:
+            for item in start.get("items") or []:
+                if not item.get("product"):
+                    store = row["store"] or start.get("merchant") or ""
+                    item["product"] = suggest_product(products, item.get("name") or "", store)
             task["predictions"] = [{"model_version": "prefill", "result": to_prediction(start)}]
         tasks.append(task)
 
@@ -179,9 +193,10 @@ def to_prediction(label: dict[str, Any]) -> list[dict[str, Any]]:
     choice("currency", label.get("currency"))
     lines = []
     for item in label.get("items") or []:
-        columns = [item.get(k, "") for k in ("name", "qty", "unit_price", "total")]
-        if item.get("discount"):
-            columns.append(item["discount"])
+        # Always all six columns, so the product is always the last one.
+        keys = ("name", "qty", "unit_price", "total", "discount", "product")
+        columns = [item.get(k) for k in keys]
+        columns[4] = columns[4] or 0
         lines.append(" | ".join("" if c is None else str(c) for c in columns))
     text("items", "\n".join(lines))
     for name in ("total", "tax", "deposit", "discount_total"):

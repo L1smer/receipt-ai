@@ -31,8 +31,8 @@
       <Choice value="CZK"/><Choice value="TRY"/><Choice value="other"/>
     </Choices>
 
-    <Header value="Items: one per line →  name | qty | unit_price | total" size="6"/>
-    <Text name="items_help" value="qty can be a weight like 0.346. If an item has a discount, write the price AFTER discount in total and add the discount as 5th column: name | 1 | 77.50 | 64.29 | 13.21"/>
+    <Header value="Items: one per line →  name | qty | unit_price | total | discount | product" size="6"/>
+    <Text name="items_help" value="name as printed. qty can be a weight like 0.346. total is the price AFTER discount, discount is 0 if none. product = what it is in plain lower-case English, no brand or size, the same word every time: Кава Американо з молоком L | 1 | 73.99 | 73.99 | 0 | americano"/>
     <TextArea name="items" toName="image" editable="true" maxSubmissions="1" rows="12"/>
 
     <Header value="Total paid  /  VAT (tax) amount" size="6"/>

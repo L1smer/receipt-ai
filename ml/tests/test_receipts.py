@@ -79,3 +79,30 @@ def test_rules_parser_output_is_comparable():
     )
     scores = score_one(answer, target(LABEL))
     assert scores["store"] == 1 and scores["total"] == 1 and scores["items_tp"] == 1
+
+
+def test_product_is_the_sixth_column():
+    problems: list[str] = []
+    items = parse_items("Кава Американо L | 1 | 73.99 | 73.99 | 0 | Americano ", "r1", problems)
+    assert items[0]["product"] == "americano" and "discount" not in items[0]
+
+
+def test_prefill_always_writes_six_columns_and_reuses_products():
+    from ml.receipts.labels import learn_products, suggest_product
+    from ml.receipts.photos import to_prediction
+
+    products: dict[tuple[str, str], str] = {}
+    learn_products(
+        products, {"items": [{"name": "BARCAFFE CAPPUCCINO", "product": "cappuccino"}]}, "Caffe bar"
+    )
+    assert suggest_product(products, "barcaffe  cappuccino", "Another bar") == "cappuccino"
+    result = to_prediction({"items": [{"name": "X", "qty": 1, "unit_price": 2, "total": 2}]})
+    items = next(r for r in result if r["from_name"] == "items")
+    assert items["value"]["text"] == ["X | 1 | 2 | 2 | 0 | "]
+
+
+def test_products_are_scored():
+    gold = target(LABEL | {"items": [dict(LABEL["items"][0], product="banana")]})
+    wrong = dict(gold, items=[dict(gold["items"][0], product="fruit")])
+    assert summarize([score_one(gold, gold)])["products"] == 1
+    assert summarize([score_one(wrong, gold)])["products"] == 0
