@@ -19,6 +19,9 @@ those models, again and again as new receipts come in.
    [Environment]::SetEnvironmentVariable("UV_PYTHON", "C:\Python315\python.exe", "User")
    ```
 3. In this folder: `uv sync`. From now on, run commands as `uv run ml <command>`.
+   **Windows with Smart App Control:** it blocks the `ml.exe` launcher and anything uv has to
+   compile. Set `UV_NO_DEV=1` (skips Jupyter and the lint tools) the same way as above, and run
+   `uv run python -m ml <command>` instead of `uv run ml <command>`.
 4. The data folder needs `manifest.csv` at its top and the photos under `photos\`.
    `uv run ml status` checks it.
 5. Label Studio: see the setup guide that came with the dataset. Use
