@@ -42,7 +42,7 @@ export type Step = "preparing" | "latin" | "cyrillic" | "parsing";
 
 type State =
   | { phase: "idle" }
-  | { phase: "ready"; folder: string; done: number; toRead: number }
+  | { phase: "ready"; folder: string; done: number; toRead: number; skipped: number }
   | {
       phase: "reading";
       folder: string;
@@ -74,14 +74,7 @@ export function useOcrExport() {
     try {
       const picked = await Directory.pickDirectoryAsync();
       folder.current = picked;
-      const { records, photos } = await look(picked);
-      const { skipped } = recoverProgress(picked, records);
-      setState({
-        phase: "ready",
-        folder: picked.name,
-        done: records.length,
-        toRead: photos.filter((photo) => !skipped.includes(photo.name)).length,
-      });
+      setState(await ready(picked));
     } catch (error) {
       // Closing the picker without a choice also lands here.
       console.warn("No folder.", error);
@@ -160,11 +153,31 @@ export function useOcrExport() {
     }
   }, []);
 
+  /** Gives the photos that froze earlier runs another try (after an OCR fix, for example). */
+  const retrySkipped = useCallback(async () => {
+    const picked = folder.current;
+    if (!picked) return;
+    saveProgress({ folder: picked.uri, current: null, skipped: [] });
+    setState(await ready(picked));
+  }, []);
+
   const requestStop = useCallback(() => {
     stop.current = true;
   }, []);
 
-  return { state, chooseFolder, start, stop: requestStop };
+  return { state, chooseFolder, start, stop: requestStop, retrySkipped };
+}
+
+async function ready(picked: Directory): Promise<State> {
+  const { records, photos } = await look(picked);
+  const { skipped } = recoverProgress(picked, records);
+  return {
+    phase: "ready",
+    folder: picked.name,
+    done: records.length,
+    toRead: photos.filter((photo) => !skipped.includes(photo.name)).length,
+    skipped: skipped.length,
+  };
 }
 
 /** The OCR steps of one photo, reported to the screen so a slow or frozen step shows. */

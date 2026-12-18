@@ -11,7 +11,7 @@ import { useOcrExport, type Step } from "@/hooks/useOcrExport";
 /** Developer tool, opened from the dev menu: OCR text of a folder of photos for model training. */
 export default function OcrExportScreen() {
   const insets = useSafeAreaInsets();
-  const { state, chooseFolder, start, stop } = useOcrExport();
+  const { state, chooseFolder, start, stop, retrySkipped } = useOcrExport();
   const now = useClock(state.phase === "reading");
 
   if (!__DEV__) return <Redirect href="/" />;
@@ -59,6 +59,13 @@ export default function OcrExportScreen() {
             onPress={start}
             disabled={state.phase !== "ready" || state.toRead === 0}
           />
+          {state.phase === "ready" && state.skipped > 0 && (
+            <Button
+              label={`Try the ${state.skipped} skipped photos again`}
+              variant="outline"
+              onPress={retrySkipped}
+            />
+          )}
           <Button label="Choose folder" variant="outline" onPress={chooseFolder} />
           <Button label="Close" variant="ghost" onPress={() => router.back()} />
         </>
@@ -92,7 +99,10 @@ function describe(state: ReturnType<typeof useOcrExport>["state"]): string {
     case "idle":
       return "No folder chosen.";
     case "ready":
-      return `${state.folder}: ${state.done} photos already read, ${state.toRead} to read.`;
+      return (
+        `${state.folder}: ${state.done} photos already read, ${state.toRead} to read` +
+        (state.skipped > 0 ? `, ${state.skipped} skipped because they froze a run.` : ".")
+      );
     case "reading":
       return `${state.folder}: reading ${state.current} (${state.done + 1} of ${state.total}).`;
     case "finished":

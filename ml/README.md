@@ -89,7 +89,7 @@ runs on the phone, in a development build.
    **Choose folder** → **Start reading**. Keep the screen on. Each photo takes a few seconds on a
    phone, about half a minute on an emulator. The screen shows the current step and its time. If a
    photo freezes the app, reload it (`r` in Metro) and start again: that photo is skipped from then
-   on (to try it again, clear the app's storage or read it from another folder).
+   on. **Try the skipped photos again** gives them another go.
 3. It writes `ocr-export.jsonl` into that folder. Stop whenever you like: starting again skips
    the photos already read. Add new photos to the folder later and it reads only those.
 4. Copy `ocr-export.jsonl` to the PC and run `uv run ml import-ocr <path>`.
