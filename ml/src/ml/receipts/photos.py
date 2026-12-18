@@ -161,6 +161,40 @@ def make_tasks(
     print("Next: import tasks.json into Label Studio, label, export JSON, then ml import-labels.")
 
 
+def photos_for_ocr(ws: Workspace, target: Path, splits: set[str] | None) -> None:
+    """Copies the usable original photos into one flat folder for the app's OCR export.
+
+    Names stay as they are (`ml import-ocr` matches by name); photos already there are skipped,
+    so the same folder can be topped up after every new batch.
+    """
+    rows = [r for r in ws.read_manifest() if r["status"] == "keep"]
+    if splits:
+        rows = [r for r in rows if (r["split"] or "new") in splits]
+    index = ws.photo_index()
+    target.mkdir(parents=True, exist_ok=True)
+    copied = skipped = 0
+    missing = []
+    for row in rows:
+        source = index.get(row["file"].lower())
+        if source is None:
+            missing.append(row["file"])
+            continue
+        destination = target / source.name
+        if destination.exists():
+            skipped += 1
+            continue
+        shutil.copy2(source, destination)
+        copied += 1
+    size = sum(p.stat().st_size for p in target.iterdir() if p.is_file()) / 1e6
+    print(
+        f"{copied} photos copied to {target} ({skipped} were there already, {size:.0f} MB in all)."
+    )
+    if missing:
+        print(f"Not found under photos/: {len(missing)}, e.g. {', '.join(missing[:5])}")
+    print("Next: put this folder where the phone can open it, then the app's dev menu ->")
+    print("Export OCR for training. Afterwards: ml import-ocr <folder>/ocr-export.jsonl")
+
+
 def to_prediction(label: dict[str, Any]) -> list[dict[str, Any]]:
     """A label as a Label Studio pre-filled answer (see ml/label-studio/labeling_config.xml)."""
     result: list[dict[str, Any]] = []

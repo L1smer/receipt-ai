@@ -54,6 +54,10 @@ def main(argv: list[str] | None = None) -> None:
     p.add_argument("--all", action="store_true", help="also receipts that have a label")
     p.add_argument("--max-side", type=int, default=2000)
 
+    p = sub.add_parser("ocr-photos", help="copy usable photos into one folder for the app's OCR")
+    p.add_argument("folder", type=Path)
+    p.add_argument("--splits", help="only these splits, e.g. val,test")
+
     p = sub.add_parser("import-labels", help="read a Label Studio JSON export")
     p.add_argument("export", type=Path)
 
@@ -89,6 +93,9 @@ def main(argv: list[str] | None = None) -> None:
             rids = {r.strip() for r in args.rids.split(",")} if args.rids else None
             splits = {s.strip() for s in args.splits.split(",")} if args.splits else None
             photos.make_tasks(ws, rids, splits, args.all, args.max_side)
+        case "ocr-photos":
+            splits = {s.strip() for s in args.splits.split(",")} if args.splits else None
+            photos.photos_for_ocr(ws, args.folder, splits)
         case "import-labels":
             labels.import_labels(ws, args.export)
         case "split":

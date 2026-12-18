@@ -81,10 +81,10 @@ Label each receipt on one computer only: the last import wins.
 The model must learn from the text the **app's** OCR produces, mistakes included, so this step
 runs on the phone, in a development build.
 
-1. Copy the photos to a folder the phone can open (for example an iCloud Drive or Google Drive
-   folder in the Files app). Use the **original photos** from the data folder's `photos\`: the app
-   reads photos at up to 3200 px, Label Studio's copies are smaller. File names stay as they are;
-   `ml import-ocr` finds each receipt by its file name.
+1. `uv run ml ocr-photos <folder>` copies the usable **original** photos (not Label Studio's
+   smaller copies: the app reads photos at up to 3200 px) into one flat folder, names unchanged, so
+   `ml import-ocr` can match them. Put that folder where the phone can open it, for example in
+   iCloud Drive, and download it on the phone (Files app, long-press the folder, **Download Now**).
 2. In the app: shake the phone (or press `m` in the Expo terminal) → **Export OCR for training** →
    **Choose folder** → **Start reading**. Keep the screen on. Each photo takes a few seconds.
 3. It writes `ocr-export.jsonl` into that folder. Stop whenever you like: starting again skips
