@@ -46,6 +46,21 @@ export async function storePhoto(uri: string, framing?: Framing): Promise<Receip
   };
 }
 
+/**
+ * The photo as the OCR gets it from the gallery: upright and at most MAX_SIDE, as a JPEG in the
+ * cache. Not kept. The training data tool (hooks/ocrExport.ts) reads photos this way.
+ */
+export async function uprightForReading(uri: string): Promise<string> {
+  const upright = await ImageManipulator.manipulate(uri).renderAsync();
+  const context = ImageManipulator.manipulate(upright);
+  if (Math.max(upright.width, upright.height) > MAX_SIDE) {
+    context.resize(upright.width > upright.height ? { width: MAX_SIDE } : { height: MAX_SIDE });
+  }
+  const image = await context.renderAsync();
+  const saved = await image.saveAsync({ format: SaveFormat.JPEG, compress: 0.9 });
+  return saved.uri;
+}
+
 export const photoUri = (path: string) => new File(Paths.document, path).uri;
 
 export function deletePhoto(path: string): void {

@@ -1,0 +1,61 @@
+<View style="display:flex; gap:16px; align-items:flex-start">
+
+  <!-- Left: the photo. Use the zoom and rotate buttons for sideways photos. -->
+  <View style="flex:58%; position:sticky; top:0">
+    <Image name="image" value="$image" zoom="true" zoomControl="true" rotateControl="true" maxWidth="100%"/>
+  </View>
+
+  <!-- Right: the answer the model should learn to give -->
+  <View style="flex:42%">
+    <Header value="$rid   ·   $country   ·   $split" size="5"/>
+    <Text name="hint" value="$hint"/>
+
+    <Header value="Photo" size="6"/>
+    <Choices name="photo_quality" toName="image" choice="single" showInline="true">
+      <Choice value="ok"/>
+      <Choice value="blurry"/>
+      <Choice value="cut off"/>
+      <Choice value="not a receipt"/>
+    </Choices>
+
+    <Header value="Store name (as printed, short: 'Таврія В', 'Żabka')" size="6"/>
+    <TextArea name="merchant" toName="image" editable="true" maxSubmissions="1" rows="1"/>
+
+    <Header value="Date (YYYY-MM-DD)  /  Time (HH:MM)" size="6"/>
+    <TextArea name="date" toName="image" editable="true" maxSubmissions="1" rows="1"/>
+    <TextArea name="time" toName="image" editable="true" maxSubmissions="1" rows="1"/>
+
+    <Header value="Currency" size="6"/>
+    <Choices name="currency" toName="image" choice="single" showInline="true">
+      <Choice value="UAH"/><Choice value="PLN"/><Choice value="EUR"/>
+      <Choice value="CZK"/><Choice value="TRY"/><Choice value="other"/>
+    </Choices>
+
+    <Header value="Items: one per line →  name | qty | unit_price | total | discount | product" size="6"/>
+    <Text name="items_help" value="name as printed. qty can be a weight like 0.346. total is the price AFTER discount, discount is 0 if none. product = what it is in plain lower-case English, no brand or size, the same word every time: Кава Американо з молоком L | 1 | 73.99 | 73.99 | 0 | americano"/>
+    <TextArea name="items" toName="image" editable="true" maxSubmissions="1" rows="12"/>
+
+    <Header value="Total paid  /  VAT (tax) amount" size="6"/>
+    <TextArea name="total" toName="image" editable="true" maxSubmissions="1" rows="1"/>
+    <TextArea name="tax" toName="image" editable="true" maxSubmissions="1" rows="1"/>
+
+    <Header value="Bottle/can deposit (kaucja), total discount on the receipt" size="6"/>
+    <TextArea name="deposit" toName="image" editable="true" maxSubmissions="1" rows="1"/>
+    <TextArea name="discount_total" toName="image" editable="true" maxSubmissions="1" rows="1"/>
+
+    <Header value="Payment" size="6"/>
+    <Choices name="payment_method" toName="image" choice="single" showInline="true">
+      <Choice value="card"/><Choice value="cash"/><Choice value="mixed"/><Choice value="unknown"/>
+    </Choices>
+
+    <Header value="Category" size="6"/>
+    <Choices name="category" toName="image" choice="single" showInline="true">
+      <Choice value="groceries"/><Choice value="restaurant_cafe"/><Choice value="fuel_transport"/>
+      <Choice value="pharmacy_health"/><Choice value="clothing"/><Choice value="household"/>
+      <Choice value="electronics"/><Choice value="beauty"/><Choice value="services"/><Choice value="other"/>
+    </Choices>
+
+    <Header value="Notes (optional)" size="6"/>
+    <TextArea name="notes" toName="image" editable="true" maxSubmissions="1" rows="2"/>
+  </View>
+</View>
