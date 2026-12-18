@@ -14,23 +14,52 @@ import {
   type OcrRecord,
 } from "./ocrExport";
 
-const deps: ExportDeps = {
-  preparePhoto: uprightForReading,
-  ocr: ocrService,
-  parser: receiptParser,
-  now: Date.now,
-};
+/**
+ * Kept in the app's storage: the photo being read, and the photos that froze an earlier run.
+ * A photo that never finishes (the OCR hangs, the app is reloaded) is skipped on the next start.
+ */
+const PROGRESS = "ocr-export-progress.json";
+type Progress = { folder: string; current: string | null; skipped: string[] };
+
+function readProgress(folder: Directory): Progress {
+  const file = new File(Paths.document, PROGRESS);
+  try {
+    const saved = JSON.parse(file.textSync()) as Progress;
+    if (saved.folder === folder.uri) return saved;
+  } catch {
+    // None yet.
+  }
+  return { folder: folder.uri, current: null, skipped: [] };
+}
+
+function saveProgress(progress: Progress) {
+  const file = new File(Paths.document, PROGRESS);
+  if (!file.exists) file.create();
+  file.write(JSON.stringify(progress));
+}
+
+export type Step = "preparing" | "latin" | "cyrillic" | "parsing";
 
 type State =
   | { phase: "idle" }
   | { phase: "ready"; folder: string; done: number; toRead: number }
-  | { phase: "reading"; folder: string; done: number; total: number; current: string }
+  | {
+      phase: "reading";
+      folder: string;
+      done: number;
+      total: number;
+      current: string;
+      step: Step;
+      stepStartedAt: number;
+      skipped: string[];
+    }
   | {
       phase: "finished";
       folder: string;
       done: number;
       failed: string[];
       firstError?: string;
+      skipped: string[];
       stopped: boolean;
     }
   | { phase: "failed"; message: string };
@@ -46,7 +75,13 @@ export function useOcrExport() {
       const picked = await Directory.pickDirectoryAsync();
       folder.current = picked;
       const { records, photos } = await look(picked);
-      setState({ phase: "ready", folder: picked.name, done: records.length, toRead: photos.length });
+      const { skipped } = recoverProgress(picked, records);
+      setState({
+        phase: "ready",
+        folder: picked.name,
+        done: records.length,
+        toRead: photos.filter((photo) => !skipped.includes(photo.name)).length,
+      });
     } catch (error) {
       // Closing the picker without a choice also lands here.
       console.warn("No folder.", error);
@@ -59,18 +94,36 @@ export function useOcrExport() {
     if (!picked) return;
     stop.current = false;
     try {
-      const { records, photos, output } = await look(picked);
+      const found = await look(picked);
+      const { records, output } = found;
+      const progress = recoverProgress(picked, records);
+      const photos = found.photos.filter((photo) => !progress.skipped.includes(photo.name));
       const failed: string[] = [];
       let firstError: string | undefined;
       for (const [index, photo] of photos.entries()) {
         if (stop.current) break;
-        setState({
-          phase: "reading",
-          folder: picked.name,
-          done: index,
-          total: photos.length,
-          current: photo.name,
-        });
+        let stepStartedAt = Date.now();
+        const show = (step: Step) => {
+          const now = Date.now();
+          if (step !== "preparing") {
+            console.log(`OCR export: ${photo.name} took ${now - stepStartedAt} ms before ${step}.`);
+          }
+          stepStartedAt = now;
+          setState({
+            phase: "reading",
+            folder: picked.name,
+            done: index,
+            total: photos.length,
+            current: photo.name,
+            step,
+            stepStartedAt: now,
+            skipped: progress.skipped,
+          });
+        };
+        show("preparing");
+        // Marked before reading, so a photo that freezes the app is skipped next time.
+        progress.current = photo.name;
+        saveProgress(progress);
         // A copy in the cache: the folder may be a cloud or content URI the image tools can't open.
         // Copied by bytes, because File.copy can't read a content:// URI (an Android folder picked
         // with the system picker).
@@ -79,7 +132,8 @@ export function useOcrExport() {
           if (copy.exists) copy.delete();
           copy.create();
           copy.write(await photo.bytes());
-          records.push(await readForDataset(deps, { name: photo.name, uri: copy.uri }));
+          records.push(await readForDataset(tracked(show), { name: photo.name, uri: copy.uri }));
+          console.log(`OCR export: ${photo.name} done.`);
           // Written after every photo, so a crash or a locked phone loses at most one.
           output.write(toJsonl(records));
         } catch (error) {
@@ -88,6 +142,8 @@ export function useOcrExport() {
           firstError ??= error instanceof Error ? error.message : String(error);
         } finally {
           if (copy.exists) copy.delete();
+          progress.current = null;
+          saveProgress(progress);
         }
       }
       setState({
@@ -96,6 +152,7 @@ export function useOcrExport() {
         done: records.length,
         failed,
         firstError,
+        skipped: progress.skipped,
         stopped: stop.current,
       });
     } catch (error) {
@@ -108,6 +165,42 @@ export function useOcrExport() {
   }, []);
 
   return { state, chooseFolder, start, stop: requestStop };
+}
+
+/** The OCR steps of one photo, reported to the screen so a slow or frozen step shows. */
+function tracked(show: (step: Step) => void): ExportDeps {
+  return {
+    preparePhoto: uprightForReading,
+    ocr: {
+      modelIds: ocrService.modelIds,
+      prepare: (script, onProgress) => ocrService.prepare(script, onProgress),
+      recognize: (uri, script) => {
+        show(script);
+        return ocrService.recognize(uri, script);
+      },
+    },
+    parser: {
+      modelId: receiptParser.modelId,
+      parse: (lines, script) => {
+        show("parsing");
+        return receiptParser.parse(lines, script);
+      },
+    },
+    now: Date.now,
+  };
+}
+
+/** A photo still marked as being read never finished last time: it is skipped from now on. */
+function recoverProgress(folder: Directory, records: OcrRecord[]): Progress {
+  const progress = readProgress(folder);
+  const froze = progress.current;
+  if (froze && !records.some((record) => record.file === froze) && !progress.skipped.includes(froze)) {
+    console.warn(`OCR export: ${froze} did not finish last time, so it is skipped.`);
+    progress.skipped.push(froze);
+  }
+  progress.current = null;
+  saveProgress(progress);
+  return progress;
 }
 
 async function look(folder: Directory) {

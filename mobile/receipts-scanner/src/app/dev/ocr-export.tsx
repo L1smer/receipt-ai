@@ -1,16 +1,18 @@
 import { Redirect, router } from "expo-router";
+import { useEffect, useState } from "react";
 import { ScrollView, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { Button } from "@/components/Button";
 import { colors, fonts } from "@/theme";
 import { EXPORT_FILE } from "@/hooks/ocrExport";
-import { useOcrExport } from "@/hooks/useOcrExport";
+import { useOcrExport, type Step } from "@/hooks/useOcrExport";
 
 /** Developer tool, opened from the dev menu: OCR text of a folder of photos for model training. */
 export default function OcrExportScreen() {
   const insets = useSafeAreaInsets();
   const { state, chooseFolder, start, stop } = useOcrExport();
+  const now = useClock(state.phase === "reading");
 
   if (!__DEV__) return <Redirect href="/" />;
 
@@ -30,6 +32,16 @@ export default function OcrExportScreen() {
 
       <View style={styles.card}>
         <Text style={styles.status}>{describe(state)}</Text>
+        {state.phase === "reading" && (
+          <Text style={styles.text}>
+            {STEPS[state.step]}, {seconds(now - state.stepStartedAt)}
+          </Text>
+        )}
+        {(state.phase === "reading" || state.phase === "finished") && state.skipped.length > 0 && (
+          <Text style={styles.warning}>
+            Skipped, froze an earlier run: {state.skipped.join(", ")}
+          </Text>
+        )}
         {state.phase === "finished" && state.failed.length > 0 && (
           <Text style={styles.warning}>
             Could not read: {state.failed.join(", ")}
@@ -53,6 +65,26 @@ export default function OcrExportScreen() {
       )}
     </ScrollView>
   );
+}
+
+const STEPS: Record<Step, string> = {
+  preparing: "Turning the photo upright",
+  latin: "Reading Latin text",
+  cyrillic: "Reading Cyrillic text",
+  parsing: "Parsing",
+};
+
+const seconds = (ms: number) => `${Math.max(0, Math.round(ms / 1000))} s`;
+
+/** The time, updated every second while `running`, for the step timer. */
+function useClock(running: boolean) {
+  const [now, setNow] = useState(Date.now);
+  useEffect(() => {
+    if (!running) return;
+    const timer = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(timer);
+  }, [running]);
+  return now;
 }
 
 function describe(state: ReturnType<typeof useOcrExport>["state"]): string {
