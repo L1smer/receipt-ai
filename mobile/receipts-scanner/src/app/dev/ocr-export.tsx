@@ -31,7 +31,10 @@ export default function OcrExportScreen() {
       <View style={styles.card}>
         <Text style={styles.status}>{describe(state)}</Text>
         {state.phase === "finished" && state.failed.length > 0 && (
-          <Text style={styles.warning}>Could not read: {state.failed.join(", ")}</Text>
+          <Text style={styles.warning}>
+            Could not read: {state.failed.join(", ")}
+            {state.firstError ? `\n\nFirst error: ${state.firstError}` : ""}
+          </Text>
         )}
       </View>
 

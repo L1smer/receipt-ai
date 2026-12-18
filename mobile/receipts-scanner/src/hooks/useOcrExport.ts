@@ -25,7 +25,14 @@ type State =
   | { phase: "idle" }
   | { phase: "ready"; folder: string; done: number; toRead: number }
   | { phase: "reading"; folder: string; done: number; total: number; current: string }
-  | { phase: "finished"; folder: string; done: number; failed: string[]; stopped: boolean }
+  | {
+      phase: "finished";
+      folder: string;
+      done: number;
+      failed: string[];
+      firstError?: string;
+      stopped: boolean;
+    }
   | { phase: "failed"; message: string };
 
 /** The developer screen that writes the OCR text of a folder of photos (hooks/ocrExport.ts). */
@@ -54,6 +61,7 @@ export function useOcrExport() {
     try {
       const { records, photos, output } = await look(picked);
       const failed: string[] = [];
+      let firstError: string | undefined;
       for (const [index, photo] of photos.entries()) {
         if (stop.current) break;
         setState({
@@ -64,16 +72,20 @@ export function useOcrExport() {
           current: photo.name,
         });
         // A copy in the cache: the folder may be a cloud or content URI the image tools can't open.
+        // Copied by bytes, because File.copy can't read a content:// URI (an Android folder picked
+        // with the system picker).
         const copy = new File(Paths.cache, `ocr-export-${index}-${photo.name}`);
         try {
           if (copy.exists) copy.delete();
-          photo.copy(copy);
+          copy.create();
+          copy.write(await photo.bytes());
           records.push(await readForDataset(deps, { name: photo.name, uri: copy.uri }));
           // Written after every photo, so a crash or a locked phone loses at most one.
           output.write(toJsonl(records));
         } catch (error) {
           console.warn(`Could not read ${photo.name}.`, error);
           failed.push(photo.name);
+          firstError ??= error instanceof Error ? error.message : String(error);
         } finally {
           if (copy.exists) copy.delete();
         }
@@ -83,6 +95,7 @@ export function useOcrExport() {
         folder: picked.name,
         done: records.length,
         failed,
+        firstError,
         stopped: stop.current,
       });
     } catch (error) {
